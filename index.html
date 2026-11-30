@@ -1295,10 +1295,9 @@ function renderStats() {
   wline.data = W; wline.range = [R.s, R.e]; wline.draw();
   const gw = S.settings.goalWeight;
   $('#wChange').textContent = W.length >= 2 ? `${W.at(-1).w - W[0].w > 0 ? '+' : ''}${(W.at(-1).w - W[0].w).toFixed(1)} ${S.settings.unit}${gw ? ` · ${Math.abs(W.at(-1).w - toUnit(gw)).toFixed(1)} to goal` : ''}` : '';
-  // streak
-  let st = 0, d0 = logged(S.days[key(t)]) ? t : addDays(t, -1);
-  while (logged(S.days[key(d0)])) { st++; d0 = addDays(d0, -1) }
-  $('#streak').textContent = st ? `${st} day logging streak` : 'Log today to start a streak';
+  // total days logged (no streaks: missing a day should never undo your progress)
+  const sk1 = startKey(), nLog = Object.keys(S.days).filter(k => logged(S.days[k]) && (!sk1 || k >= sk1)).length;
+  $('#streak').textContent = nLog ? `${fmt(nLog)} day${nLog === 1 ? '' : 's'} logged in total` : 'Log your first day to get started';
 }
 $('#rangeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; rMode = b.dataset.r; rOff = 0; renderStats() };
 $('#rPrev').onclick = () => { rOff--; renderStats() };
@@ -1575,8 +1574,7 @@ function renderMe() {
   const avg = nets.length ? nets.reduce((a,b) => a + b, 0) / nets.length : 0;
   const onT = nets.filter(n => level(n) === 0).length, bal = sum(L, x => dayDef(x.dd)), perU = u === 'lb' ? 3500 : 7700;
   const burned = sum(days, x => x.dd ? sum(x.dd.exercise, e => e.cal) : 0);
-  let streak = 0, best = 0, run = 0; days.forEach(x => { run = x.log ? run + 1 : 0; best = Math.max(best, run) });
-  for (let d = logged(S.days[tk]) ? t : addDays(t, -1); logged(S.days[key(d)]); d = addDays(d, -1)) streak++;
+  const f1u = v => v.toFixed(1);
   const wch = startW && nowW ? toUnit(nowW) - toUnit(startW) : null;
   $('#meKpis').innerHTML = [
     [wch == null ? '--' : `${wch > 0 ? '+' : ''}${wch.toFixed(1)}<small> ${u}</small>`, 'Weight change', startW ? `from ${U(startW)}` : 'add a starting weight', wch == null ? '' : wch <= 0 ? 'good' : 'bad'],
@@ -1584,9 +1582,9 @@ function renderMe() {
     [`${L.length}<small> / ${days.length}</small>`, 'Days logged', Math.round(L.length / days.length * 100) + '% consistency', ''],
     [`${onT}<small> days</small>`, 'On target', L.length ? Math.round(onT / L.length * 100) + '% of logged days' : '', ''],
     [`${fmt(avg)}<small> kcal</small>`, 'Daily average', 'net of exercise', ''],
-    defKpi(bal, perU, 1),
+    S.settings.maintenance > 0 ? defKpi(bal, perU, 1) : ['--', 'Total deficit', '<a href="#goals" style="color:var(--acc)">Add your maintenance on Goals</a>', ''],
     [`${fmt(burned)}<small> kcal</small>`, 'Burned exercising', `${sum(days, x => x.dd ? x.dd.exercise.length : 0)} workouts`, ''],
-    [`${streak}<small> days</small>`, 'Current streak', `best ${best} days`, '']
+    (() => { const ug = sum(L, x => st.goal - net(x.dd)); return [`${fmt(Math.abs(ug))}<small> kcal</small>`, ug >= 0 ? 'Under your goal' : 'Over your goal', `about ${f1u(Math.abs(ug) / perU)} ${u} ${ug >= 0 ? 'extra, on top of your plan' : 'less than your plan'}`, ug >= 0 ? 'good' : 'bad'] })()
   ].map(([v,l,d,c],i) => `<div class="kpi" style="animation:viewIn .5s var(--ease) ${i*40}ms both"><div class="lbl">${l}</div><div class="v num">${v}</div><div class="d ${c}">${d}</div></div>`).join('');
   // body
   const age = ageOf(P.dob), h = P.heightCm, bmi = h && nowW ? nowW / (h / 100) ** 2 : null;
