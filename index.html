@@ -290,7 +290,7 @@ details.more[open] summary::before{content:"− "}
 .cm-legend b{color:var(--ink);font-family:"Inter Tight",sans-serif}
 .bandlbl{display:inline-flex;align-items:center;gap:8px}
 .bandlbl i{width:10px;height:10px;border-radius:3px;display:inline-block}
-@media (max-width:520px){.cm-d .k{display:none}.cm-d .ks{display:block;font-size:11px}.cm-d{padding:6px}.cm-d .dot{display:none}}
+@media (max-width:520px){.cm-d .mo{display:none}.cm-d .k{display:none}.cm-d .ks{display:block;font-size:11px}.cm-d{padding:6px}.cm-d .dot{display:none}}
 
 .cm-pop{position:fixed;z-index:40;width:270px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 14px 44px rgb(0 0 0/.18),0 0 0 1px var(--line);pointer-events:none;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .18s,transform .22s var(--ease)}
 .cm-pop.on{opacity:1;transform:none}
@@ -378,6 +378,8 @@ details.more[open] summary::before{content:"− "}
 .me-kpis{margin-top:0}
 .me-duo>.card{margin-bottom:14px}
 .cm-d.pre{opacity:.4}
+.cm-d.adj{opacity:.55}
+.cm-d.adj:hover{opacity:.9}
 .cm-d.start::after{content:"Start";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font:600 9px Inter,sans-serif;background:var(--acc);color:#fff;padding:2px 6px;border-radius:99px;letter-spacing:.02em}
 .pf-date{width:170px!important;text-align:left!important}
 
@@ -1665,16 +1667,18 @@ function renderCal() {
   $('#cmNext').style.visibility = cmOff < 0 ? 'visible' : 'hidden';
   const lead = (m0.getDay() + 6) % 7, counts = [0,0,0,0]; let logged0 = 0, past = 0, defSum = 0;
   const cells = [];
-  for (let i = 1; i <= m1.getDate(); i++) {
-    const d = new Date(m0.getFullYear(), m0.getMonth(), i), k = key(d), dd = S.days[k], fut = d > t;
+  // full weeks: days from the previous / next month that share a week with this month are shown too (dimmed, not counted in the month totals)
+  const trail = (7 - (lead + m1.getDate()) % 7) % 7;
+  for (let i = 1 - lead; i <= m1.getDate() + trail; i++) {
+    const d = new Date(m0.getFullYear(), m0.getMonth(), i), k = key(d), dd = S.days[k], fut = d > t, adj = i < 1 || i > m1.getDate();
     const pre = startKey() && k < startKey();
-    if (!fut && !pre) past++;
-    let cls = 'cm-d', st = `animation-delay:${Math.min((lead + i) * 12, 420)}ms`, kc = '', ks = '', tip = d.toDateString();
-    if (logged(dd) && !pre) { const n = net(dd), lv = level(n), df = dayDef(dd); counts[lv]++; logged0++; defSum += df; cls += ' lv'; st += `;--c:var(--lv${lv})`; kc = (df >= 0 ? '−' : '+') + fmt(Math.abs(df)); ks = (df >= 0 ? '−' : '+') + kShort(df); tip += ` · ${fmt(n)} kcal · ${LV[lv]}` }
+    if (!fut && !pre && !adj) past++;
+    let cls = 'cm-d' + (adj ? ' adj' : ''), st = `animation-delay:${Math.min((lead + i) * 12, 420)}ms`, kc = '', ks = '', tip = d.toDateString();
+    if (logged(dd) && !pre) { const n = net(dd), lv = level(n), df = dayDef(dd); if (!adj) { counts[lv]++; logged0++; defSum += df } cls += ' lv'; st += `;--c:var(--lv${lv})`; kc = (df >= 0 ? '−' : '+') + fmt(Math.abs(df)); ks = (df >= 0 ? '−' : '+') + kShort(df); tip += ` · ${fmt(n)} kcal · ${LV[lv]}` }
     if (k === key(t)) cls += ' today'; if (fut) cls += ' fut'; if (pre) cls += ' pre'; if (k === startKey()) cls += ' start';
-    cells.push(`<button class="${cls}" style="${st}" data-k="${k}" aria-label="${esc(tip)}"><span class="n">${i}</span><i class="dot"></i><span class="k num">${kc}</span><span class="ks num">${ks}</span></button>`);
+    cells.push(`<button class="${cls}" style="${st}" data-k="${k}" aria-label="${esc(tip)}"><span class="n">${adj ? `<span class="mo">${d.toLocaleDateString(undefined, {month:'short'})} </span>${d.getDate()}` : i}</span><i class="dot"></i><span class="k num">${kc}</span><span class="ks num">${ks}</span></button>`);
   }
-  $('#cmGrid').innerHTML = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => `<div class="cm-h">${x}</div>`).join('') + '<div class="cm-d out"></div>'.repeat(lead) + cells.join('');
+  $('#cmGrid').innerHTML = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => `<div class="cm-h">${x}</div>`).join('') + cells.join('');
   const perU = S.settings.unit === 'lb' ? 3500 : 7700;
   $('#cmSub').textContent = past ? `${logged0} of ${past} days logged · ${counts[0]} on target${logged0 ? ` · ${fmt(Math.abs(defSum))} kcal ${defSum >= 0 ? 'deficit' : 'surplus'} (about ${(Math.abs(defSum) / perU).toFixed(1)} ${S.settings.unit})` : ''}` : 'Nothing to show yet';
   const b = S.settings.bands, g = S.settings.goal;
