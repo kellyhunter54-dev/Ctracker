@@ -401,6 +401,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .app{padding-top:12px}
   .ring{width:210px}
   .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
 /* ---------- desktop ---------- */
@@ -447,6 +448,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   #v-stats .seg{max-width:480px}
   .range{max-width:480px}
   .kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+  #kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
   .kpi{padding:18px 20px}
   .kpi .v{font-size:30px}
   #calFig{height:320px}
@@ -1273,8 +1275,10 @@ function renderStats() {
   $('#kpis').innerHTML = [
     [`${fmt(avg)}<small> kcal</small>`, 'Daily average', dAvg == null ? 'net of exercise' : `${dAvg > 0 ? '+' : ''}${fmt(dAvg)} vs previous`, dAvg == null ? '' : dAvg <= 0 ? 'good' : 'bad'],
     [`${onT}<small> / ${L.length}</small>`, 'Days within goal', L.length ? Math.round(onT / L.length * 100) + '% of logged days' : 'no days logged', ''],
-    defKpi(bal, perU, 2),
-    [`${L.length}<small> / ${past.length}</small>`, 'Days logged', past.length ? Math.round(L.length / past.length * 100) + '% consistency' : '', '']
+    [`${L.length}<small> / ${past.length}</small>`, 'Days logged', past.length ? Math.round(L.length / past.length * 100) + '% consistency' : '', ''],
+    S.settings.maintenance > 0 ? defKpi(bal, perU, 2) : ['--', 'Total deficit', '<a href="#goals" style="color:var(--acc)">Add your maintenance on Goals</a>', ''],
+    (() => { const ug = sum(L, x => goal - x.net); return [`${fmt(Math.abs(ug))}<small> kcal</small>`, ug >= 0 ? 'Under your goal' : 'Over your goal', `about ${(Math.abs(ug) / perU).toFixed(2)} ${S.settings.unit} ${ug >= 0 ? 'extra, on top of your plan' : 'less than your plan'}`, ug >= 0 ? 'good' : 'bad'] })(),
+    (() => { const pd = past.map(x => S.days[x.k]).filter(Boolean), bu = sum(pd, d => sum(d.exercise, e => e.cal)), n = sum(pd, d => d.exercise.length); return [`${fmt(bu)}<small> kcal</small>`, 'Burned exercising', `${n} workout${n === 1 ? '' : 's'}`, ''] })()
   ].map(([v,l,d,c],i) => `<div class="kpi" style="animation:viewIn .5s var(--ease) ${i*60}ms both"><div class="lbl">${l}</div><div class="v num">${v}</div><div class="d ${c}">${d}</div></div>`).join('');
   // buckets
   let B = [];
