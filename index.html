@@ -150,6 +150,29 @@ body:not([data-view=diary]) .fab{transform:scale(0);pointer-events:none}
 .tabs a.on{color:var(--ink)}
 .tabs a.desk-only{display:none}
 .tabs a.on svg{transform:translateY(-2px);color:var(--acc)}
+.brand{display:flex;align-items:center;gap:10px;font:600 21px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;padding:6px 10px 22px}
+.brand svg{width:28px;height:28px}
+.tabs .add-btn{display:block;height:44px;border-radius:12px;font-size:14px;margin-bottom:16px}
+.menu-btn{display:none}
+.scrim.nav-scrim{z-index:44}
+/* phones and narrow windows: the sidebar slides out from a menu button instead of a bottom tab bar */
+@media (max-width:999px){
+  .app{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+  .menu-btn{display:grid;flex:none;margin-left:-8px}
+  .tabs{top:0;bottom:0;left:0;right:auto;width:min(82vw,300px);border-top:0;border-right:1px solid var(--line);padding:calc(18px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none;transform:translateX(-105%);transition:transform .35s var(--ease),box-shadow .35s;z-index:46;visibility:hidden}
+  .tabs.open{transform:none;box-shadow:0 0 60px rgb(0 0 0/.35);visibility:visible}
+  .tabs nav{display:flex;flex-direction:column;gap:4px;height:100%;max-width:none;overflow-y:auto}
+  .tabs a,.tabs a.desk-only{display:flex;flex-direction:row;align-items:center;gap:12px;padding:12px 14px;font-size:15px;border-radius:12px;color:var(--mute)}
+  .tabs a svg{width:20px;height:20px}
+  .tabs a.on{background:var(--acc2);color:var(--ink)}
+  .tabs a.on svg{transform:none;color:var(--acc)}
+  .tabs .brand.desk-only{display:flex}
+  .tabs .add-btn.desk-only{display:block}
+  .tabs .keys{display:none}
+  .fab{bottom:calc(22px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+  #dayTitle{text-align:center}
+}
 
 /* forms */
 .field{display:block;margin-bottom:12px}
@@ -441,9 +464,6 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   .tabs a.on{background:var(--acc2);color:var(--ink)}
   .tabs a svg{width:20px;height:20px}
   .tabs a.on svg{transform:none}
-  .brand{display:flex;align-items:center;gap:10px;font:600 21px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;padding:6px 10px 22px}
-  .brand svg{width:28px;height:28px}
-  .tabs .add-btn{display:block;height:44px;border-radius:12px;font-size:14px;margin-bottom:16px}
   .keys{display:grid;gap:8px;margin-top:auto;padding:14px 10px 4px;border-top:1px solid var(--line);font-size:12px;color:var(--faint)}
 
   /* today: two columns */
@@ -642,7 +662,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 
   <!-- GOALS -->
   <section class="view" id="v-goals">
-    <header class="top"><h1>Goals<span class="sub">Your daily targets</span></h1><a class="ibtn mob-only" href="#me" aria-label="My stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a><a class="ibtn mob-only" href="#preferences" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></a></header>
+    <header class="top"><h1>Goals<span class="sub">Your daily targets</span></h1></header>
     <div class="goal-grid"><div class="gcol">
     <div class="card">
       <h2>Daily targets</h2>
@@ -780,6 +800,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   <div class="keys desk-only"><div><kbd>A</kbd> Add food</div><div><kbd>E</kbd> Add exercise</div><div><kbd>←</kbd><kbd>→</kbd> Change day</div><div><kbd>T</kbd> Today</div><div><kbd>1</kbd>-<kbd>8</kbd> Switch page</div></div>
 </nav></div>
 
+<div class="scrim nav-scrim" id="navScrim"></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn">Undo</button></div>
@@ -899,6 +920,14 @@ const confirmSheet = (title, msg, okLabel, fn) => {
   $('#cNo').onclick = closeSheet; $('#cYes').onclick = () => { closeSheet(); fn() };
 };
 
+/* ---------- phone menu (slide-out sidebar) ---------- */
+const MENU_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+function navOpen() { $('.tabs').classList.add('open'); $('#navScrim').classList.add('on'); document.body.classList.add('nav-open') }
+function navClose() { const t = $('.tabs'); if (!t) return; t.classList.remove('open'); $('#navScrim').classList.remove('on'); document.body.classList.remove('nav-open') }
+$$('.view .top').forEach(h => { const b = document.createElement('button'); b.className = 'ibtn menu-btn'; b.setAttribute('aria-label', 'Menu'); b.innerHTML = MENU_IC; b.onclick = navOpen; h.prepend(b) });
+$('#navScrim').onclick = navClose;
+addEventListener('keydown', e => { if (e.key === 'Escape') navClose() });
+
 /* ---------- routing ---------- */
 let cur = today();
 const VIEWS = ['diary','stats','calendar','me','foods','recipes','goals','preferences'];
@@ -907,7 +936,8 @@ const route = () => {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'diary';
   document.body.dataset.view = v;
   $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
-  $$('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === v || ((v === 'preferences' || v === 'me') && a.dataset.v === 'goals' && innerWidth < 1000)));
+  $$('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  navClose();
   if (v === 'diary') renderToday(); if (v === 'stats') renderStats(); if (v === 'foods') renderFoods(); if (v === 'goals') renderGoals(); if (v === 'recipes') renderRecipes(); if (v === 'preferences') renderPrefs(); if (v === 'calendar') renderCal(); if (v === 'me') renderMe();
   scrollTo({top:0});
 };
@@ -1992,7 +2022,7 @@ $('#demoBtn').onclick = () => confirmSheet('Load demo data?', 'Fills the last 90
 
 /* ---------- desktop controls ---------- */
 const addFood = () => { if (document.body.dataset.view !== 'diary') location.hash = 'diary'; setTimeout(() => foodSheet({meal: mealFor()}), 0) };
-$('#addSide').onclick = addFood;
+$('#addSide').onclick = () => { navClose(); addFood() };
 $('#addTop').onclick = addFood;
 $('#goToday').onclick = () => { cur = today(); renderToday() };
 $('#datePick').addEventListener('change', e => { if (e.target.value) { cur = parse(e.target.value); renderToday() } });
