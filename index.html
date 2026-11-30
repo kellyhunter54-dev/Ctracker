@@ -819,6 +819,9 @@ const exCredit = d => S.settings.eatBack === false ? 0 : sum(d.exercise, e => e.
 const net = d => sum(d.entries, e => e.cal) - exCredit(d);
 // real energy deficit: maintenance - eaten + exercise (exercise always counts here); falls back to goal - net
 const dayDef = d => S.settings.maintenance > 0 ? S.settings.maintenance - sum(d.entries, e => e.cal) + sum(d.exercise, e => e.cal) : S.settings.goal - net(d);
+// with maintenance set this is the real deficit; without it, it is only how far under your goal you were (extra on top of the plan)
+const defKpi = (bal, perU, dp) => { const m = S.settings.maintenance > 0, lb = `${(Math.abs(bal) / perU).toFixed(dp)} ${S.settings.unit}`;
+  return [`${fmt(Math.abs(bal))}<small> kcal</small>`, m ? (bal >= 0 ? 'Total deficit' : 'Total surplus') : (bal >= 0 ? 'Under your goal' : 'Over your goal'), m ? `about ${lb} ${bal >= 0 ? 'lost' : 'gained'}` : `about ${lb} ${bal >= 0 ? 'extra, on top of your plan' : 'less than your plan'}`, bal >= 0 ? 'good' : 'bad'] };
 const kShort = v => Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : fmt(Math.abs(v));
 const logged = d => d && d.entries && d.entries.length > 0;
 const LV = ['On target', 'A bit over', 'Over', 'Way over'];
@@ -1270,7 +1273,7 @@ function renderStats() {
   $('#kpis').innerHTML = [
     [`${fmt(avg)}<small> kcal</small>`, 'Daily average', dAvg == null ? 'net of exercise' : `${dAvg > 0 ? '+' : ''}${fmt(dAvg)} vs previous`, dAvg == null ? '' : dAvg <= 0 ? 'good' : 'bad'],
     [`${onT}<small> / ${L.length}</small>`, 'Days within goal', L.length ? Math.round(onT / L.length * 100) + '% of logged days' : 'no days logged', ''],
-    [`${bal >= 0 ? '' : '+'}${fmt(Math.abs(bal))}<small> kcal</small>`, bal >= 0 ? 'Total deficit' : 'Total surplus', `about ${(Math.abs(bal) / perU).toFixed(2)} ${S.settings.unit} ${bal >= 0 ? 'lost' : 'gained'}`, bal >= 0 ? 'good' : 'bad'],
+    defKpi(bal, perU, 2),
     [`${L.length}<small> / ${past.length}</small>`, 'Days logged', past.length ? Math.round(L.length / past.length * 100) + '% consistency' : '', '']
   ].map(([v,l,d,c],i) => `<div class="kpi" style="animation:viewIn .5s var(--ease) ${i*60}ms both"><div class="lbl">${l}</div><div class="v num">${v}</div><div class="d ${c}">${d}</div></div>`).join('');
   // buckets
@@ -1581,7 +1584,7 @@ function renderMe() {
     [`${L.length}<small> / ${days.length}</small>`, 'Days logged', Math.round(L.length / days.length * 100) + '% consistency', ''],
     [`${onT}<small> days</small>`, 'On target', L.length ? Math.round(onT / L.length * 100) + '% of logged days' : '', ''],
     [`${fmt(avg)}<small> kcal</small>`, 'Daily average', 'net of exercise', ''],
-    [`${fmt(Math.abs(bal))}<small> kcal</small>`, bal >= 0 ? 'Total deficit' : 'Total surplus', `about ${(Math.abs(bal) / perU).toFixed(1)} ${u}`, bal >= 0 ? 'good' : 'bad'],
+    defKpi(bal, perU, 1),
     [`${fmt(burned)}<small> kcal</small>`, 'Burned exercising', `${sum(days, x => x.dd ? x.dd.exercise.length : 0)} workouts`, ''],
     [`${streak}<small> days</small>`, 'Current streak', `best ${best} days`, '']
   ].map(([v,l,d,c],i) => `<div class="kpi" style="animation:viewIn .5s var(--ease) ${i*40}ms both"><div class="lbl">${l}</div><div class="v num">${v}</div><div class="d ${c}">${d}</div></div>`).join('');
