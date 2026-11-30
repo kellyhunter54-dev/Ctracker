@@ -285,6 +285,7 @@ details.more[open] summary::before{content:"− "}
 .left-today{font-size:12px;font-weight:500;color:var(--mute);margin-left:4px}
 .left-today.over{color:var(--over)}
 .mode-seg{margin:0 0 14px}
+#amtGrid{align-items:end}
 .mode-seg button{height:34px}
 .src-tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
 .src-tabs button{position:relative;padding:8px 10px 10px;font-size:14px;font-weight:500;color:var(--mute);transition:color .2s}
@@ -1021,11 +1022,8 @@ function foodSheet(en) {
   <form id="fForm" autocomplete="off">
     <label class="field"><span>Food</span><input class="inp" id="fName" required value="${esc(en.name || '')}" placeholder="e.g. Greek yogurt" autofocus></label>
     <div class="seg mode-seg" id="fMode"><button type="button" data-v="srv">Servings</button><button type="button" data-v="g">Grams</button><button type="button" data-v="pc">Pieces</button></div>
-    <div class="grid2" id="pcRow" hidden>
-      <label class="field"><span>One serving is</span><input class="inp num" id="fPq" type="number" inputmode="decimal" step="any" min="0.1" value="${en.ps || ''}" placeholder="24"></label>
-      <label class="field"><span>Pieces called</span><input class="inp" id="fPu" value="${esc(en.pu || '')}" placeholder="chips, cookies, slices"></label>
-    </div>
-    <div class="grid2">
+    <div class="grid2" id="amtGrid">
+      <label class="field" id="pcRow" hidden><span>Serving size</span><input class="inp num" id="fPq" type="number" inputmode="decimal" step="any" min="0.1" value="${en.ps || ''}"></label>
       <label class="field"><span id="lCal">Calories per serving</span><input class="inp num" id="fCal" type="number" inputmode="decimal" step="any" min="0" required value="${per('cal')}"></label>
       <label class="field"><span id="lSrv">Servings</span><input class="inp num" id="fSrv" type="number" inputmode="decimal" step="any" min="0.1" value="${en.g > 0 ? en.g : en.pu ? en.pq : s}"></label>
     </div>
@@ -1041,7 +1039,7 @@ function foodSheet(en) {
   $('#fMeal').onclick = e => { const b = e.target.closest('button'); if (!b) return; meal = b.dataset.m; $$('#fMeal button').forEach(x => x.classList.toggle('on', x === b)); hint() };
   const hint = () => {};
   const pcQty = () => parseFloat($('#fPq').value) > 0 ? parseFloat($('#fPq').value) : 1;
-  const pcUnit = () => $('#fPu').value.trim() || 'pieces';
+  const pcUnit = () => 'pieces';
   const mult = () => { const a = parseFloat($('#fSrv').value); return mode === 'g' ? (a > 0 ? a / 100 : 0) : mode === 'pc' ? (a > 0 ? a / pcQty() : 0) : (a > 0 ? a : 1) };
   const upd = () => { const t = (parseFloat($('#fCal').value) || 0) * mult(); $('#fTot').textContent = fmt(t) + ' kcal' + (parseFloat($('#fSrv').value) > 0 ? (mode === 'g' ? ` · ${fmt(parseFloat($('#fSrv').value))} g` : mode === 'pc' ? ` · ${+parseFloat($('#fSrv').value).toFixed(2)} ${pcUnit()}` : '') : '');
     const left = mealBudget(key(cur), meal, en.id).remaining - t, fl = $('#fLeft');
@@ -1049,25 +1047,25 @@ function foodSheet(en) {
     hint() };
   const labels = () => {
     const pc = mode === 'pc', q = parseFloat($('#fPq').value) > 0 ? +parseFloat($('#fPq').value).toFixed(2) : null;
-    $('#lCal').textContent = mode === 'g' ? 'Calories per 100 g' : pc && q ? `Calories per ${q} ${pcUnit()}` : 'Calories per serving';
-    $('#lSrv').textContent = mode === 'g' ? 'Amount eaten (g)' : pc ? `How many ${pcUnit()} you ate` : 'Servings';
+    $('#lCal').textContent = mode === 'g' ? 'Calories per 100 g' : 'Calories per serving';
+    $('#lSrv').textContent = mode === 'g' ? 'Amount eaten (g)' : pc ? 'Pieces ate' : 'Servings';
     $('#lMac').textContent = mode === 'g' ? 'Macros per 100 g (optional)' : 'Macros per serving (optional)';
   };
   const setMode = (v, amount) => {
     mode = v; $$('#fMode button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     labels();
-    $('#pcRow').hidden = v !== 'pc';
+    $('#pcRow').hidden = v !== 'pc'; $('#amtGrid').className = v === 'pc' ? 'grid3' : 'grid2';
     $('#fSrv').min = v === 'g' ? '1' : '0.1';
     if (amount !== undefined) $('#fSrv').value = amount;
     upd();
   };
   $('#fMode').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === mode) return; setMode(b.dataset.v, b.dataset.v === 'srv' ? 1 : ''); $(b.dataset.v === 'pc' && !$('#fPq').value ? '#fPq' : '#fSrv').focus() };
   ['#fCal','#fSrv'].forEach(i => $(i).addEventListener('input', upd));
-  ['#fPq','#fPu'].forEach(i => $(i).addEventListener('input', () => { labels(); upd() })); upd();
+  $('#fPq').addEventListener('input', () => { labels(); upd() }); upd();
   const drawSugg = () => {};
   const fill = f => {
     if (f.basis === '100g') setMode('g', f.lastG || '');
-    else if (f.qty > 0) { $('#fPq').value = +f.qty; $('#fPu').value = f.unit || ''; setMode('pc', f.lastQ || '') }
+    else if (f.qty > 0) { $('#fPq').value = +f.qty; setMode('pc', f.lastQ || '') }
     else if (mode !== 'srv') setMode('srv', 1);
     $('#fName').value = f.name; $('#fCal').value = +(+f.cal).toFixed(1);
     $('#fP').value = f.p ? +(+f.p).toFixed(1) : ''; $('#fC').value = f.c ? +(+f.c).toFixed(1) : ''; $('#fF').value = f.f ? +(+f.f).toFixed(1) : '';
@@ -1103,7 +1101,7 @@ function foodSheet(en) {
     e.preventDefault();
     const m = mult(), grams = mode === 'g' ? parseFloat($('#fSrv').value) : 0, pcs = mode === 'pc' ? parseFloat($('#fSrv').value) : 0;
     if (mode === 'g' && !(grams > 0)) { toast('Enter how many grams you had'); $('#fSrv').focus(); return }
-    if (mode === 'pc' && !(parseFloat($('#fPq').value) > 0)) { toast('Enter how many pieces are in one serving'); $('#fPq').focus(); return }
+    if (mode === 'pc' && !(parseFloat($('#fPq').value) > 0)) { toast('Enter the serving size'); $('#fPq').focus(); return }
     if (mode === 'pc' && !(pcs > 0)) { toast(`Enter how many ${pcUnit()} you had`); $('#fSrv').focus(); return }
     const g = id => (parseFloat($(id).value) || 0) * m, pv = id => parseFloat($(id).value) || 0;
     const name = $('#fName').value.trim(); if (!name) return;
@@ -1695,7 +1693,7 @@ function savedFoodSheet(f) {
     <label class="field"><span>Name</span><input class="inp" id="sfN" required value="${esc(f.name || '')}" autofocus></label>
     <div class="seg mode-seg" id="sfB"><button type="button" data-v="serving">Per serving</button><button type="button" data-v="100g">Per 100 g</button></div>
     <label class="field"><span id="sfLC">Calories per serving</span><input class="inp num" id="sfC" type="number" inputmode="decimal" step="any" min="0" required value="${f.cal ?? ''}"></label>
-    <div class="grid2" id="sfPc"><label class="field"><span>One serving is (optional)</span><input class="inp num" id="sfQ" type="number" inputmode="decimal" step="any" min="0.1" value="${f.qty || ''}" placeholder="24"></label><label class="field"><span>Pieces called</span><input class="inp" id="sfU" value="${esc(f.unit || '')}" placeholder="chips"></label></div>
+    <label class="field" id="sfPc"><span>Serving size in pieces (optional)</span><input class="inp num" id="sfQ" type="number" inputmode="decimal" step="any" min="0.1" value="${f.qty || ''}"></label>
     <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" id="sfP" type="number" step="any" min="0" value="${f.p || ''}"></label><label class="field"><span>Carbs g</span><input class="inp num" id="sfCa" type="number" step="any" min="0" value="${f.c || ''}"></label><label class="field"><span>Fat g</span><input class="inp num" id="sfF" type="number" step="any" min="0" value="${f.f || ''}"></label></div>
     ${editing ? syncBox(linkedEntries('food', f).length) : ''}
     <button class="btn" type="submit">Save</button>${editing ? '<button class="btn danger" type="button" id="sfDel" style="margin-top:6px">Delete</button>' : ''}</form>`);
@@ -1706,7 +1704,7 @@ function savedFoodSheet(f) {
     const old = structuredClone(S), past = editing ? linkedEntries('food', f) : [];
     const item = {id: f.id || uid(), name: $('#sfN').value.trim(), cal: +$('#sfC').value || 0, p: +$('#sfP').value || 0, c: +$('#sfCa').value || 0, f: +$('#sfF').value || 0, uses: f.uses || 0, basis};
     if (f.lastG && basis === '100g') item.lastG = f.lastG;
-    if (basis !== '100g' && +$('#sfQ').value > 0) Object.assign(item, {qty: +$('#sfQ').value, unit: $('#sfU').value.trim() || 'pieces', lastQ: f.lastQ});
+    if (basis !== '100g' && +$('#sfQ').value > 0) Object.assign(item, {qty: +$('#sfQ').value, unit: 'pieces', lastQ: f.lastQ});
     if (editing) S.foods = S.foods.map(x => x.id === f.id ? item : x); else S.foods.push(item);
     const sync = $('#syncPast') && $('#syncPast').checked && past.length;
     if (sync) applyPer(past, 'food', item.id, item.name, item.basis === '100g' ? null : item, item.basis === '100g' ? item : null);
