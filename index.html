@@ -1383,17 +1383,18 @@ function analyst() {
   const weeks = [];
   let prevEnd = null; // {k, w}
   for (let n = 1; n < 260; n++) {
-    const ws = addDays(parse(sk), 7 * (n - 1)), we = addDays(ws, 6), wsk = key(ws), wek = key(we);
+    // 7 full days of eating (day 1 to day 7), reviewed with a weigh-in the next morning (same weekday you started)
+    const ws = addDays(parse(sk), 7 * (n - 1)), we = addDays(ws, 6), wd = addDays(ws, 7), wsk = key(ws), wek = key(we), wdk = key(wd);
     if (wsk > tk) break;
-    const complete = wek < tk || (wek === tk && S.days[tk] && S.days[tk].weight != null);
+    const complete = wdk < tk || (wdk === tk && S.days[tk] && S.days[tk].weight != null);
     // start weight: week 1 uses your starting weight (or first weigh-in in the first 2 days); later weeks use last week's end
     let sw = prevEnd;
     if (n === 1) { const w0 = W.find(x => x.k >= wsk && x.k <= key(addDays(ws, 1))); sw = P.startWeight ? {k: wsk, w: P.startWeight} : w0 || W.filter(x => x.k <= wsk).at(-1) || null }
     // end weight: day 7 weigh-in, or the latest one from day 4 to 7
-    const ew = W.find(x => x.k === wek) || W.filter(x => x.k >= key(addDays(ws, 3)) && x.k <= wek).at(-1) || null;
-    const wk = {n, ws, we, wsk, wek, complete, sw, ew, dayNo: Math.min(7, Math.round((t - ws) / 864e5) + 1)};
+    const ew = W.find(x => x.k === wdk) || (complete ? W.filter(x => x.k >= key(addDays(ws, 4)) && x.k <= wdk).at(-1) : null) || null;
+    const wk = {n, ws, we, wd, wsk, wek, complete, sw, ew, dayNo: Math.round((t - ws) / 864e5) + 1};
     // eating days between the two weigh-ins (or the whole week if a weight is missing)
-    const from = sw ? parse(sw.k) : ws, to = ew ? parse(ew.k) : (complete ? addDays(we, 1) : t);
+    const from = sw ? parse(sw.k) : ws, to = ew ? parse(ew.k) : (complete || addDays(t, 1) > wd ? wd : addDays(t, 1)); // includes today's food so far
     const days = []; for (let d = new Date(from); d < to; d = addDays(d, 1)) { const k = key(d), dd = S.days[k]; days.push({k, d: new Date(d), dd, log: logged(dd)}) }
     if (!days.length) days.push({k: wsk, d: ws, dd: S.days[wsk], log: logged(S.days[wsk])});
     wk.days = days;
@@ -1411,7 +1412,7 @@ function analyst() {
     wk.weekendGap = wkend.length && wkday.length ? sum(wkend, food) / wkend.length - sum(wkday, food) / wkday.length : 0;
     const lastDay = days.at(-1); wk.lastSpike = lastDay && lastDay.log && wk.avgFood ? food(lastDay) - wk.avgFood : 0; wk.lastDayFood = lastDay && lastDay.log ? food(lastDay) : 0;
     wk.ateBack = st.eatBack !== false ? sum(L.filter(x => exb(x) > 0), x => Math.max(0, Math.min(exb(x), food(x) - st.goal))) : 0;
-    wk.weighs = W.filter(x => x.k >= wsk && x.k <= wek);
+    wk.weighs = W.filter(x => x.k >= wsk && x.k <= wdk);
     wk.swing = wk.weighs.length >= 3 ? U(Math.max(...wk.weighs.map(x => x.w))) - U(Math.min(...wk.weighs.map(x => x.w))) : 0;
     weeks.push(wk);
     if (ew) prevEnd = ew;
@@ -1442,7 +1443,7 @@ function reviewWeek(wk, A, prev) {
   const st = S.settings, P = prof(), u = A.u, f1 = A.f1, perU = A.perU;
   const out = {why: [], tips: [], good: []};
   if (!A.maint) { out.tone = 'info'; out.title = 'I need your maintenance'; out.text = 'Add your maintenance calories on the Goals page (the calculator fills it in) so I can work out what you should be losing.'; return out }
-  if (!wk.sw || !wk.ew || wk.actual == null) { out.tone = 'info'; out.title = 'Missing a weigh-in'; out.text = `I need a weight at the start and end of the week to compare. ${!wk.sw ? 'Add a starting weight (Settings > Your profile) or weigh in on day 1.' : 'Weigh in on day 7 next time, ideally first thing in the morning.'}`; return out }
+  if (!wk.sw || !wk.ew || wk.actual == null) { out.tone = 'info'; out.title = 'Missing a weigh-in'; out.text = `I need a weight at the start and end of the week to compare. ${!wk.sw ? 'Add a starting weight (Settings > Your profile) or weigh in on day 1.' : 'Weigh in the morning after day 7 (the same weekday you started), first thing after the bathroom.'}`; return out }
   const E = wk.expected, Aw = wk.actual, ratio = E > .05 ? Aw / E : (Aw > 0 ? 9 : 0), week1 = wk.n === 1;
   const lbl = v => `${f1(Math.abs(v))} ${u}`;
   // what went well
@@ -1515,8 +1516,8 @@ function renderAnalyst() {
   if (last) h += `<div class="ai-body">${block(last, doneW.at(-2), true)}</div>`;
   if (A.obs) h += `<div class="ai-obs"><div><b>Your real maintenance looks like ${fmt(A.obs.value)} kcal</b><small>Worked out from ${A.obs.days} days of your logs and weigh-ins, against the ${fmt(A.maint)} estimate. Updating it moves your goal by ${A.obs.diff > 0 ? '+' : ''}${fmt(A.obs.diff)} to keep the same deficit.</small></div><button class="pill" id="aiApply">Update</button></div>`;
   if (cur0) {
-    const L = cur0.days.filter(x => x.log), soFar = A.maint ? sum(L, x => dayDef(x.dd)) : null, wd = cur0.we.toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'});
-    h += `<div class="ai-now"><b>Week ${cur0.n} · day ${cur0.dayNo} of 7</b><span>${soFar != null && L.length ? (soFar > 0 ? `So far your logs point to about −${f1(soFar / A.perU)} ${u} (${fmt(soFar)} kcal deficit over ${L.length} day${L.length > 1 ? 's' : ''}). ` : `So far you are ${fmt(-soFar)} kcal over maintenance this week. `) : ''}Weigh in on ${esc(wd)} for your review.</span></div>`;
+    const L = cur0.days.filter(x => x.log), soFar = A.maint ? sum(L, x => dayDef(x.dd)) : null, wd = cur0.wd.toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'});
+    h += `<div class="ai-now"><b>Week ${cur0.n} · ${cur0.dayNo > 7 ? 'weigh-in day' : `day ${cur0.dayNo} of 7`}</b><span>${soFar != null && L.length ? (soFar > 0 ? `So far your logs point to about −${f1(soFar / A.perU)} ${u} (${fmt(soFar)} kcal deficit over ${L.length} day${L.length > 1 ? 's' : ''}). ` : `So far you are ${fmt(-soFar)} kcal over maintenance this week. `) : ''}${key(cur0.wd) === key(today()) ? 'Today is weigh-in day: log your weight in the Diary for your review.' : `Weigh in on ${esc(wd)} morning for your review.`}</span></div>`;
   }
   if (doneW.length > 1) h += `<details class="ai-older"><summary>Earlier weeks</summary>${doneW.slice(0, -1).reverse().map((w, i, arr) => { const R = reviewWeek(w, A, doneW[doneW.indexOf(w) - 1]); return `<div class="ai-row"><span>Week ${w.n} · ${fmtD(w.ws)}</span><span class="num">${w.actual != null ? `${w.actual >= 0 ? '−' : '+'}${f1(Math.abs(w.actual))} ${u}` : '--'}${w.expected != null ? ` <span class="muted">/ −${f1(Math.max(0, w.expected))}</span>` : ''}</span><span class="ai-dot ${R.tone}">${esc(R.title)}</span></div>` }).join('')}</details>`;
   box.innerHTML = h;
