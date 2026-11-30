@@ -54,6 +54,8 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 .num{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+/* empty fields stay empty: no grey hint text anywhere */
+input::placeholder,textarea::placeholder{color:transparent;opacity:0}
 
 /* shell */
 .app{max-width:560px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom));min-height:100vh}
