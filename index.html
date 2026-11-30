@@ -282,6 +282,7 @@ details.more[open] summary::before{content:"− "}
 .cm-pop .pf{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--faint)}
 
 /* add-food sources */
+.m-p{color:var(--pro)}.m-c{color:var(--carb)}.m-f{color:var(--fat)}
 .left-today{font-size:12px;font-weight:500;color:var(--mute);margin-left:4px}
 .left-today.over{color:var(--over)}
 .mode-seg{margin:0 0 14px}
@@ -812,6 +813,8 @@ const dayDef = d => S.settings.maintenance > 0 ? S.settings.maintenance - sum(d.
 // with maintenance set this is the real deficit; without it, it is only how far under your goal you were (extra on top of the plan)
 const defKpi = (bal, perU, dp) => { const m = S.settings.maintenance > 0, lb = `${(Math.abs(bal) / perU).toFixed(dp)} ${S.settings.unit}`;
   return [`${fmt(Math.abs(bal))}<small> kcal</small>`, m ? (bal >= 0 ? 'Total deficit' : 'Total surplus') : (bal >= 0 ? 'Under your goal' : 'Over your goal'), m ? `about ${lb} ${bal >= 0 ? 'lost' : 'gained'}` : `about ${lb} ${bal >= 0 ? 'extra, on top of your plan' : 'less than your plan'}`, bal >= 0 ? 'good' : 'bad'] };
+// macros as coloured text matching the Diary bars (P blue, C yellow, F pink)
+const macroHtml = (p, c, f, all = false) => [[p, 'P', 'm-p'], [c, 'C', 'm-c'], [f, 'F', 'm-f']].filter(([v]) => all || v).map(([v, l, k]) => `<span class="${k}">${l} ${fmt(v || 0)}</span>`).join(' · ');
 const kShort = v => Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : fmt(Math.abs(v));
 const logged = d => d && d.entries && d.entries.length > 0;
 const LV = ['On target', 'A bit over', 'Over', 'Way over'];
@@ -944,7 +947,7 @@ function renderToday() {
   $('#meals').innerHTML = MEALS.map(([m,label]) => {
     const items = d.entries.filter(e => e.meal === m), t = sum(items, e => e.cal);
     return `<div class="card"><div class="meal-head"><h2>${label} <span class="tot num">${t ? fmt(t) + ' kcal' : ''}</span></h2><button class="add" data-add="${m}" aria-label="Add to ${label}">${icon.plus}</button></div>
-    <ul class="items">${items.length ? items.map((e,i) => `<li data-edit="${e.id}" style="animation-delay:${i*40}ms"><div class="nm"><div>${esc(e.name)}</div><small>${esc([e.g > 0 ? fmt(e.g) + ' g' : e.pu ? `${+(+e.pq).toFixed(2)} ${e.pu}` : e.servings && e.servings != 1 ? +(+e.servings).toFixed(2) + ' servings' : '', e.p ? 'P ' + fmt(e.p) : '', e.c ? 'C ' + fmt(e.c) : '', e.f ? 'F ' + fmt(e.f) : ''].filter(Boolean).join(' · '))}</small></div><span class="kc">${fmt(e.cal)}</span></li>`).join('') : `<li class="empty" style="cursor:default;background:none">Nothing logged yet</li>`}</ul></div>`;
+    <ul class="items">${items.length ? items.map((e,i) => `<li data-edit="${e.id}" style="animation-delay:${i*40}ms"><div class="nm"><div>${esc(e.name)}</div><small>${[esc(e.g > 0 ? fmt(e.g) + ' g' : e.pu ? `${+(+e.pq).toFixed(2)} ${e.pu}` : e.servings && e.servings != 1 ? +(+e.servings).toFixed(2) + ' servings' : ''), macroHtml(e.p, e.c, e.f)].filter(Boolean).join(' · ')}</small></div><span class="kc">${fmt(e.cal)}</span></li>`).join('') : `<li class="empty" style="cursor:default;background:none">Nothing logged yet</li>`}</ul></div>`;
   }).join('');
 
   $('#exTot').textContent = ex ? fmt(ex) + ' kcal' : '';
@@ -1084,7 +1087,7 @@ function foodSheet(en) {
   const drawB = () => {
     const q = $('#fBQ').value.trim().toLowerCase();
     blist = sources[src]().filter(f => !q || f.name.toLowerCase().includes(q));
-    $('#fBList').innerHTML = blist.length ? blist.map((f,i) => `<li data-b="${i}" style="animation-delay:${Math.min(i*25,250)}ms"><div class="nm"><div>${esc(f.name)}</div><small class="num">${esc([f.p || f.c || f.f ? `P ${fmt(f.p)} · C ${fmt(f.c)} · F ${fmt(f.f)}` : '', f.sub].filter(Boolean).join(' · '))}</small></div><span class="kc">${fmt(f.cal)}</span></li>`).join('')
+    $('#fBList').innerHTML = blist.length ? blist.map((f,i) => `<li data-b="${i}" style="animation-delay:${Math.min(i*25,250)}ms"><div class="nm"><div>${esc(f.name)}</div><small class="num">${[f.p || f.c || f.f ? macroHtml(f.p, f.c, f.f, true) : '', esc(f.sub || '')].filter(Boolean).join(' · ')}</small></div><span class="kc">${fmt(f.cal)}</span></li>`).join('')
       : `<li class="empty" style="cursor:default;background:none">${q ? 'No matches' : empties[src]}</li>`;
   };
   const setSrc = v => {
@@ -1673,7 +1676,7 @@ $('#cmToday').onclick = () => { cmOff = 0; renderCal() };
 function renderFoods() {
   const q = $('#foodQ').value.trim().toLowerCase();
   const list = S.foods.filter(f => !q || f.name.toLowerCase().includes(q)).sort((a,b) => (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name));
-  $('#foodList').innerHTML = list.length ? list.map((f,i) => `<li data-f="${f.id}" style="animation-delay:${Math.min(i*30,300)}ms;cursor:default"><div class="nm"><div>${esc(f.name)}</div><small class="num">${fmt(f.cal)} kcal${f.basis === '100g' ? ' / 100 g' : f.qty > 0 ? ` / ${+f.qty} ${esc(f.unit || 'pieces')}` : ''}${f.p || f.c || f.f ? ` · P ${fmt(f.p)} · C ${fmt(f.c)} · F ${fmt(f.f)}` : ''}</small></div><div class="food-acts"><button class="ibtn" data-fe="${f.id}" aria-label="Edit ${esc(f.name)}">${icon.edit}</button><button class="add" data-fa="${f.id}" aria-label="Log ${esc(f.name)}">${icon.plus}</button></div></li>`).join('')
+  $('#foodList').innerHTML = list.length ? list.map((f,i) => `<li data-f="${f.id}" style="animation-delay:${Math.min(i*30,300)}ms;cursor:default"><div class="nm"><div>${esc(f.name)}</div><small class="num">${fmt(f.cal)} kcal${f.basis === '100g' ? ' / 100 g' : f.qty > 0 ? ` / ${+f.qty} ${esc(f.unit || 'pieces')}` : ''}${f.p || f.c || f.f ? ` · ${macroHtml(f.p, f.c, f.f, true)}` : ''}</small></div><div class="food-acts"><button class="ibtn" data-fe="${f.id}" aria-label="Edit ${esc(f.name)}">${icon.edit}</button><button class="add" data-fa="${f.id}" aria-label="Log ${esc(f.name)}">${icon.plus}</button></div></li>`).join('')
     : `<li class="empty" style="cursor:default;background:none;padding:14px 4px">${S.foods.length ? 'No matches' : 'No saved foods yet. Tick "Save to My foods" when logging, or tap + New.'}</li>`;
 }
 $('#foodQ').addEventListener('input', renderFoods);
