@@ -324,7 +324,11 @@ details.more[open] summary::before{content:"− "}
 .ai-older summary{cursor:pointer;color:var(--mute)}
 .ai-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .ai-dot{font-size:12px;font-weight:600}.ai-dot.great,.ai-dot.good{color:var(--good)}.ai-dot.warn{color:var(--lv1)}.ai-dot.bad{color:var(--over)}.ai-dot.info{color:var(--mute)}
-.ai-body{animation:viewIn .5s var(--ease)}
+.ai-body{animation:viewIn .5s var(--ease)}.w-notice{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;margin-bottom:14px;border-radius:16px;color:var(--acc);background:var(--acc2);text-align:left;order:1;animation:earnIn2 .5s var(--spring)}
+.w-notice svg{width:18px;height:18px;flex:none}.w-notice span{flex:1;font-weight:600;font-size:14px}.w-notice b{font-size:13px}
+#wCard.due{box-shadow:var(--shadow),inset 0 0 0 2px var(--acc)}
+#wCard.due h2{color:var(--acc)}
+
 .ai-notice{display:flex;align-items:center;gap:10px;padding:12px 16px;margin-bottom:14px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(120deg,#7c5cff,#e2558f 55%,var(--acc));box-shadow:var(--shadow);animation:earnIn2 .5s var(--spring)}
 .ai-notice svg{width:16px;height:16px;flex:none}.ai-notice span{flex:1;font-weight:500;font-size:14px}.ai-notice b{font-size:13px}
 @keyframes earnIn2{from{opacity:0;transform:translateY(6px)}}
@@ -527,13 +531,14 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
         <div class="drops" id="drops"></div>
         <div class="muted" id="waterNote" style="margin-top:8px;font-size:12px"></div>
       </div>
-      <div class="card">
-        <h2>Weight</h2>
+      <div class="card" id="wCard">
+        <h2 id="wTitle">Weight</h2>
         <div class="wrow"><input class="inp num" id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="--"><span class="lbl" id="wUnit">kg</span></div>
       </div>
     </div>
     </div>
     <div class="col-b">
+    <button class="w-notice" id="wNotice" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.5 12a2 2 0 0 1-2 1.8h-7a2 2 0 0 1-2-1.8L5 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/><path d="M12 12l2-2"/></svg><span>It's weigh-in day. Log your weight</span><b>Add</b></button>
     <a class="ai-notice" id="aiNotice" href="#me" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l1.9 5.2 5.2 1.9-5.2 1.9L12 16.7l-1.9-5.2-5.2-1.9 5.2-1.9L12 2.5z"/></svg><span></span><b>View</b></a>
     <div id="meals"></div>
 
@@ -686,6 +691,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
       <p class="muted" style="margin:6px 0 4px">Used for your stats page and to fill in the goal calculator.</p>
       <div style="margin-top:4px">
         <div class="setrow"><div><div>Start date</div><div class="muted">Days before this are not counted</div></div><input class="inp num pf-date" type="date" data-prof="start"></div>
+        <div class="setrow"><div><div>Weigh-in day</div><div class="muted">One weigh-in a week, same day each week</div></div><select class="inp" id="weighSel" style="width:180px;height:42px"></select></div>
         <div class="setrow"><span>Starting weight <span class="muted uLbl2"></span></span><input class="inp num" type="number" inputmode="decimal" step="0.1" data-prof="startWeight" placeholder="optional"></div>
         <div class="setrow"><span>Sex</span><div class="seg" id="profSex"><button data-v="f">Female</button><button data-v="m">Male</button></div></div>
         <div class="setrow"><span>Birthday</span><input class="inp num pf-date" type="date" data-prof="dob"></div>
@@ -959,9 +965,15 @@ function renderToday() {
 
   $('#wUnit').textContent = st.unit;
   $('#wIn').value = d.weight != null ? +toUnit(d.weight).toFixed(1) : '';
+  { const due = isWeighDay(k); $('#wCard').classList.toggle('due', due); $('#wTitle').textContent = due ? 'Weigh-in day' : 'Weight';
+    $('#wNotice').hidden = !(due && d.weight == null && k === key(today())); }
   $('#wIn').placeholder = lastWeight(k) != null ? (+toUnit(lastWeight(k)).toFixed(1)).toString() : '--';
   aiNotice();
 }
+// weekly weigh-in day: chosen in Settings, otherwise the weekday you started (Monday if no start date)
+const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const weighDay = () => { const P = S.settings.profile || {}; return P.weighDay != null && P.weighDay !== '' ? +P.weighDay : P.start ? parse(P.start).getDay() : 1 };
+const isWeighDay = k => parse(k).getDay() === weighDay() || (S.settings.profile && k === S.settings.profile.start);
 const lastWeight = k => { const ks = Object.keys(S.days).filter(x => x < k && S.days[x].weight != null).sort(); return ks.length ? S.days[ks.at(-1)].weight : null };
 
 $('#meals').addEventListener('click', e => {
@@ -977,6 +989,7 @@ $('#drops').addEventListener('click', e => {
   const cup = S.settings.cup || 237, full = n * cup;
   d.water = Math.abs((d.water || 0) - full) < 1 ? (n - 1) * cup : full; prune(k); save(); renderToday();
 });
+$('#wNotice').onclick = () => { const i = $('#wIn'); i.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => i.focus(), 350) };
 $('#wIn').addEventListener('change', e => {
   const k = key(cur), d = ensureDay(k), v = parseFloat(e.target.value);
   d.weight = isFinite(v) && v > 0 ? fromUnit(v) : null; prune(k); save(); toast(d.weight != null ? 'Weight saved' : 'Weight cleared');
@@ -1382,17 +1395,20 @@ function analyst() {
   const U = kg => toUnit(kg), f1 = v => (Math.round(v * 10) / 10).toFixed(1);
   const weeks = [];
   let prevEnd = null; // {k, w}
+  // review days: every weigh-in weekday, the first one at least 4 days after your start (a full week when it is your start weekday)
+  const bounds = [parse(sk)]; { let b = addDays(parse(sk), 4); while (b.getDay() !== weighDay()) b = addDays(b, 1); bounds.push(b) }
   for (let n = 1; n < 260; n++) {
+    while (bounds.length <= n) bounds.push(addDays(bounds.at(-1), 7));
     // 7 full days of eating (day 1 to day 7), reviewed with a weigh-in the next morning (same weekday you started)
-    const ws = addDays(parse(sk), 7 * (n - 1)), we = addDays(ws, 6), wd = addDays(ws, 7), wsk = key(ws), wek = key(we), wdk = key(wd);
+    const ws = bounds[n - 1], wd = bounds[n], we = addDays(wd, -1), wsk = key(ws), wek = key(we), wdk = key(wd), len = Math.round((wd - ws) / 864e5);
     if (wsk > tk) break;
     const complete = wdk < tk || (wdk === tk && S.days[tk] && S.days[tk].weight != null);
     // start weight: week 1 uses your starting weight (or first weigh-in in the first 2 days); later weeks use last week's end
     let sw = prevEnd;
     if (n === 1) { const w0 = W.find(x => x.k >= wsk && x.k <= key(addDays(ws, 1))); sw = P.startWeight ? {k: wsk, w: P.startWeight} : w0 || W.filter(x => x.k <= wsk).at(-1) || null }
     // end weight: day 7 weigh-in, or the latest one from day 4 to 7
-    const ew = W.find(x => x.k === wdk) || (complete ? W.filter(x => x.k >= key(addDays(ws, 4)) && x.k <= wdk).at(-1) : null) || null;
-    const wk = {n, ws, we, wd, wsk, wek, complete, sw, ew, dayNo: Math.round((t - ws) / 864e5) + 1};
+    const ew = W.find(x => x.k === wdk) || (complete ? W.filter(x => x.k >= key(addDays(wd, -3)) && x.k <= wdk).at(-1) : null) || null;
+    const wk = {n, ws, we, wd, wsk, wek, complete, sw, ew, dayNo: Math.round((t - ws) / 864e5) + 1, len};
     // eating days between the two weigh-ins (or the whole week if a weight is missing)
     const from = sw ? parse(sw.k) : ws, to = ew ? parse(ew.k) : (complete || addDays(t, 1) > wd ? wd : addDays(t, 1)); // includes today's food so far
     const days = []; for (let d = new Date(from); d < to; d = addDays(d, 1)) { const k = key(d), dd = S.days[k]; days.push({k, d: new Date(d), dd, log: logged(dd)}) }
@@ -1443,7 +1459,7 @@ function reviewWeek(wk, A, prev) {
   const st = S.settings, P = prof(), u = A.u, f1 = A.f1, perU = A.perU;
   const out = {why: [], tips: [], good: []};
   if (!A.maint) { out.tone = 'info'; out.title = 'I need your maintenance'; out.text = 'Add your maintenance calories on the Goals page (the calculator fills it in) so I can work out what you should be losing.'; return out }
-  if (!wk.sw || !wk.ew || wk.actual == null) { out.tone = 'info'; out.title = 'Missing a weigh-in'; out.text = `I need a weight at the start and end of the week to compare. ${!wk.sw ? 'Add a starting weight (Settings > Your profile) or weigh in on day 1.' : 'Weigh in the morning after day 7 (the same weekday you started), first thing after the bathroom.'}`; return out }
+  if (!wk.sw || !wk.ew || wk.actual == null) { out.tone = 'info'; out.title = 'Missing a weigh-in'; out.text = `I need a weight at the start and end of the week to compare. ${!wk.sw ? 'Add a starting weight (Settings > Your profile) or weigh in on day 1.' : 'Weigh in on ' + WEEKDAYS[weighDay()] + ' morning (your weigh-in day), first thing after the bathroom.'}`; return out }
   const E = wk.expected, Aw = wk.actual, ratio = E > .05 ? Aw / E : (Aw > 0 ? 9 : 0), week1 = wk.n === 1;
   const lbl = v => `${f1(Math.abs(v))} ${u}`;
   // what went well
@@ -1517,7 +1533,7 @@ function renderAnalyst() {
   if (A.obs) h += `<div class="ai-obs"><div><b>Your real maintenance looks like ${fmt(A.obs.value)} kcal</b><small>Worked out from ${A.obs.days} days of your logs and weigh-ins, against the ${fmt(A.maint)} estimate. Updating it moves your goal by ${A.obs.diff > 0 ? '+' : ''}${fmt(A.obs.diff)} to keep the same deficit.</small></div><button class="pill" id="aiApply">Update</button></div>`;
   if (cur0) {
     const L = cur0.days.filter(x => x.log), soFar = A.maint ? sum(L, x => dayDef(x.dd)) : null, wd = cur0.wd.toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'});
-    h += `<div class="ai-now"><b>Week ${cur0.n} · ${cur0.dayNo > 7 ? 'weigh-in day' : `day ${cur0.dayNo} of 7`}</b><span>${soFar != null && L.length ? (soFar > 0 ? `So far your logs point to about −${f1(soFar / A.perU)} ${u} (${fmt(soFar)} kcal deficit over ${L.length} day${L.length > 1 ? 's' : ''}). ` : `So far you are ${fmt(-soFar)} kcal over maintenance this week. `) : ''}${key(cur0.wd) === key(today()) ? 'Today is weigh-in day: log your weight in the Diary for your review.' : `Weigh in on ${esc(wd)} morning for your review.`}</span></div>`;
+    h += `<div class="ai-now"><b>Week ${cur0.n} · ${cur0.dayNo > cur0.len ? 'weigh-in day' : `day ${cur0.dayNo} of ${cur0.len}`}</b><span>${soFar != null && L.length ? (soFar > 0 ? `So far your logs point to about −${f1(soFar / A.perU)} ${u} (${fmt(soFar)} kcal deficit over ${L.length} day${L.length > 1 ? 's' : ''}). ` : `So far you are ${fmt(-soFar)} kcal over maintenance this week. `) : ''}${key(cur0.wd) === key(today()) ? 'Today is weigh-in day: log your weight in the Diary for your review.' : `Weigh in on ${esc(wd)} morning for your review.`}</span></div>`;
   }
   if (doneW.length > 1) h += `<details class="ai-older"><summary>Earlier weeks</summary>${doneW.slice(0, -1).reverse().map((w, i, arr) => { const R = reviewWeek(w, A, doneW[doneW.indexOf(w) - 1]); return `<div class="ai-row"><span>Week ${w.n} · ${fmtD(w.ws)}</span><span class="num">${w.actual != null ? `${w.actual >= 0 ? '−' : '+'}${f1(Math.abs(w.actual))} ${u}` : '--'}${w.expected != null ? ` <span class="muted">/ −${f1(Math.max(0, w.expected))}</span>` : ''}</span><span class="ai-dot ${R.tone}">${esc(R.title)}</span></div>` }).join('')}</details>`;
   box.innerHTML = h;
@@ -1588,6 +1604,9 @@ function renderProfile() {
     k === 'heightCm' ? (P.heightCm ? +P.heightCm.toFixed(1) : '') :
     k === 'ft' ? (P.heightCm ? Math.floor(P.heightCm / 2.54 / 12) : '') :
     k === 'in' ? (P.heightCm ? Math.round(P.heightCm / 2.54 % 12) : '') : (P[k] || '') });
+  { const P0 = prof(), sd = P0.start ? parse(P0.start).getDay() : 1;
+    $('#weighSel').innerHTML = `<option value="">${WEEKDAYS[sd]} (start)</option>` + [1,2,3,4,5,6,0].map(i => i === sd ? '' : `<option value="${i}">${WEEKDAYS[i]}</option>`).join('');
+    $('#weighSel').value = P0.weighDay != null && P0.weighDay !== '' && +P0.weighDay !== sd ? String(P0.weighDay) : ''; }
   $$('#profSex button').forEach(b => b.classList.toggle('on', b.dataset.v === P.sex));
   $('#phM').hidden = isImp; $('#phI').hidden = !isImp;
   $$('.uLbl2').forEach(x => x.textContent = `(${S.settings.unit})`);
@@ -1600,6 +1619,7 @@ $$('[data-prof]').forEach(i => i.addEventListener('change', () => {
   else P[k] = v || '';
   save(); toast('Saved');
 }));
+$('#weighSel').onchange = e => { S.settings.profile = {...prof(), weighDay: e.target.value === '' ? '' : +e.target.value}; save(); toast(`Weigh-in day: ${WEEKDAYS[weighDay()]}`) };
 $('#profSex').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.settings.profile = {...prof(), sex: b.dataset.v}; save(); renderProfile() };
 
 /* ================= CALENDAR ================= */
@@ -1641,8 +1661,8 @@ function dayChecklist(k) {
     ['Water', (d.water || 0) >= (st.waterGoal || 1893) - 1, `${vol(d.water || 0, false)} / ${vol(st.waterGoal || 1893)}`],
     ['Exercise', d.exercise.length > 0, d.exercise.length ? `${fmt(ex)} kcal` : 'none'],
     ['All 3 meals', meals === 3, `${meals} / 3`],
-    ['Weigh-in', d.weight != null, d.weight != null ? `${+toUnit(d.weight).toFixed(1)} ${st.unit}` : 'none']
   ];
+  if (isWeighDay(k)) rows.push(['Weigh-in', d.weight != null, d.weight != null ? `${+toUnit(d.weight).toFixed(1)} ${st.unit}` : 'none']);
   const done = rows.filter(r => r[1]).length, lv = has ? level(n) : null;
   return `<div class="ph"><b>${parse(k).toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'})}</b>${lv != null ? `<span class="tag" style="--c:var(--lv${lv})">${LV[lv]}${over > 0 ? ` · +${fmt(over)}` : ''}</span>` : ''}</div>
     <ul>${rows.map(([l, ok, v]) => `<li class="${ok ? '' : 'no'}"><span class="ck ${ok ? 'y' : 'n'}">${ok ? CK : ''}</span><span>${l}</span><span class="v">${esc(v)}</span></li>`).join('')}</ul>
