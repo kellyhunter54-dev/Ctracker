@@ -282,11 +282,7 @@ details.more[open] summary::before{content:"− "}
 /* add-food sources */
 .left-today{font-size:12px;font-weight:500;color:var(--mute);margin-left:4px}
 .left-today.over{color:var(--over)}
-.hint-amt{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 12px;margin:-2px 0 14px;border-radius:12px;background:var(--card2);animation:viewIn .3s var(--ease)}
-.hint-amt b{display:block;font-size:14px;font-weight:600}
-.hint-amt small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
-.hint-amt .pill{flex:none;background:var(--acc2);color:var(--acc);font-weight:600}
-.mode-seg{margin:0 0 14px;max-width:280px}
+.mode-seg{margin:0 0 14px}
 .mode-seg button{height:34px}
 .src-tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
 .src-tabs button{position:relative;padding:8px 10px 10px;font-size:14px;font-weight:500;color:var(--mute);transition:color .2s}
@@ -643,17 +639,6 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
         <div class="setrow"><span>Water <span class="muted" id="wgUnit"></span></span><input class="inp num" type="number" inputmode="decimal" step="any" data-set="waterGoal"></div>
         <div class="setrow"><span>Goal weight <span class="muted" id="gwUnit"></span></span><input class="inp num" type="number" inputmode="decimal" step="0.1" data-set="goalWeight" placeholder="optional"></div>
       </div>
-    </div>
-    <div class="card">
-      <h2>Meal split</h2>
-      <p class="muted" style="margin:6px 0 4px">Roughly how you like to spread your calories. Used to suggest portions so earlier meals leave room for later ones.</p>
-      <div style="margin-top:4px">
-        <div class="setrow"><span>Breakfast (%)</span><input class="inp num" type="number" inputmode="numeric" min="0" data-split="breakfast"></div>
-        <div class="setrow"><span>Lunch (%)</span><input class="inp num" type="number" inputmode="numeric" min="0" data-split="lunch"></div>
-        <div class="setrow"><span>Dinner (%)</span><input class="inp num" type="number" inputmode="numeric" min="0" data-split="dinner"></div>
-        <div class="setrow"><span>Snacks (%)</span><input class="inp num" type="number" inputmode="numeric" min="0" data-split="snack"></div>
-      </div>
-      <p class="muted" id="splitNote" style="margin:10px 0 0"></p>
     </div>
     </div><div class="gcol">
     <div class="card">
@@ -1033,7 +1018,6 @@ function foodSheet(en) {
   </div>
   <form id="fForm" autocomplete="off">
     <label class="field"><span>Food</span><input class="inp" id="fName" required value="${esc(en.name || '')}" placeholder="e.g. Greek yogurt" autofocus></label>
-    <div class="sugg" id="fSugg"></div>
     <div class="seg mode-seg" id="fMode"><button type="button" data-v="srv">Servings</button><button type="button" data-v="g">Grams</button><button type="button" data-v="pc">Pieces</button></div>
     <div class="grid2" id="pcRow" hidden>
       <label class="field"><span>One serving is</span><input class="inp num" id="fPq" type="number" inputmode="decimal" step="any" min="0.1" value="${en.ps || ''}" placeholder="24"></label>
@@ -1043,7 +1027,6 @@ function foodSheet(en) {
       <label class="field"><span id="lCal">Calories per serving</span><input class="inp num" id="fCal" type="number" inputmode="decimal" step="any" min="0" required value="${per('cal')}"></label>
       <label class="field"><span id="lSrv">Servings</span><input class="inp num" id="fSrv" type="number" inputmode="decimal" step="any" min="0.1" value="${en.g > 0 ? en.g : en.pu ? en.pq : s}"></label>
     </div>
-    <div class="hint-amt" id="fHint" hidden></div>
     <details class="more"${en.p || en.c || en.f ? ' open' : ''}><summary id="lMac">Macros per serving (optional)</summary>
       <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" id="fP" type="number" inputmode="decimal" step="any" min="0" value="${per('p')}"></label><label class="field"><span>Carbs g</span><input class="inp num" id="fC" type="number" inputmode="decimal" step="any" min="0" value="${per('c')}"></label><label class="field"><span>Fat g</span><input class="inp num" id="fF" type="number" inputmode="decimal" step="any" min="0" value="${per('f')}"></label></div>
     </details>
@@ -1054,24 +1037,7 @@ function foodSheet(en) {
   </form>`);
   let meal = en.meal || mealFor();
   $('#fMeal').onclick = e => { const b = e.target.closest('button'); if (!b) return; meal = b.dataset.m; $$('#fMeal button').forEach(x => x.classList.toggle('on', x === b)); hint() };
-  const mealNames = {breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner', snack: 'snacks'};
-  const listWords = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
-  let sugAmt = null;
-  const hint = () => {
-    const per = parseFloat($('#fCal').value), h = $('#fHint');
-    if (!(per > 0)) { h.hidden = true; return }
-    const {budget, later, leave: leftAfter, remaining} = mealBudget(key(cur), meal, en.id);
-    const pq = pcQty(), amt = mode === 'g' ? Math.floor(budget / per * 100 / 5) * 5 : mode === 'pc' ? Math.floor(budget / (per / pq)) : Math.floor(budget / per * 4) / 4;
-    const kc = per * (mode === 'g' ? amt / 100 : mode === 'pc' ? amt / pq : amt), leave = amt > 0 ? Math.max(0, remaining - kc) : leftAfter;
-    const mealLbl = MEALS.find(x => x[0] === meal)[1].toLowerCase().replace('snacks', 'a snack');
-    const after = later.length ? `leaves ${fmt(leave)} kcal for ${listWords(later.map(m => mealNames[m]))}` : 'uses the rest of today';
-    h.hidden = false;
-    if (amt <= 0) { sugAmt = null; h.innerHTML = `<div><b>No room for ${esc(mealLbl)}</b><small>${budget > 0 ? `${fmt(budget)} kcal is less than one portion` : 'You have used today\'s calories'}${later.length && leave > 0 ? `, keeping ${fmt(leave)} kcal for ${esc(listWords(later.map(m => mealNames[m])))}` : ''}</small></div>`; return }
-    sugAmt = amt;
-    const txt = mode === 'g' ? `${fmt(amt)} g` : mode === 'pc' ? `${fmt(amt)} ${pcUnit()}` : `${+amt.toFixed(2)} serving${amt === 1 ? '' : 's'}`;
-    h.innerHTML = `<div><b>Suggested: ${esc(txt)}</b><small>${fmt(kc)} kcal for ${esc(mealLbl)} · ${esc(after)}</small></div><button type="button" class="pill" id="fUse">Use</button>`;
-    $('#fUse').onclick = () => { $('#fSrv').value = sugAmt; upd() };
-  };
+  const hint = () => {};
   const pcQty = () => parseFloat($('#fPq').value) > 0 ? parseFloat($('#fPq').value) : 1;
   const pcUnit = () => $('#fPu').value.trim() || 'pieces';
   const mult = () => { const a = parseFloat($('#fSrv').value); return mode === 'g' ? (a > 0 ? a / 100 : 0) : mode === 'pc' ? (a > 0 ? a / pcQty() : 0) : (a > 0 ? a : 1) };
@@ -1096,12 +1062,7 @@ function foodSheet(en) {
   $('#fMode').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === mode) return; setMode(b.dataset.v, b.dataset.v === 'srv' ? 1 : ''); $(b.dataset.v === 'pc' && !$('#fPq').value ? '#fPq' : '#fSrv').focus() };
   ['#fCal','#fSrv'].forEach(i => $(i).addEventListener('input', upd));
   ['#fPq','#fPu'].forEach(i => $(i).addEventListener('input', () => { labels(); upd() })); upd();
-  const drawSugg = () => {
-    const list = suggestions($('#fName').value.trim());
-    $('#fSugg').innerHTML = list.map((f,i) => `<button type="button" class="chip" data-i="${i}">${esc(f.name)}<small class="num">${fmt(f.cal)}</small></button>`).join('');
-    $('#fSugg').style.display = list.length ? '' : 'none';
-    $('#fSugg').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; fill(list[b.dataset.i]); drawSugg() };
-  };
+  const drawSugg = () => {};
   const fill = f => {
     if (f.basis === '100g') setMode('g', f.lastG || '');
     else if (f.qty > 0) { $('#fPq').value = +f.qty; $('#fPu').value = f.unit || ''; setMode('pc', f.lastQ || '') }
@@ -1869,9 +1830,6 @@ function renderGoals() {
   $('#wgUnit').textContent = isImp ? '(oz)' : '(L)';
   $('#gwUnit').textContent = `(${st.unit})`; $$('.uLbl').forEach(x => x.textContent = st.unit);
   $('#hMetric').hidden = isImp; $('#hImp').hidden = !isImp;
-  const sp = {...DEF.settings.split, ...(st.split || {})}, spT = sum(Object.values(sp), x => +x);
-  $$('[data-split]').forEach(i => i.value = sp[i.dataset.split]);
-  $('#splitNote').textContent = spT ? MEALS.map(([m,l]) => `${l} ${fmt(st.goal * sp[m] / spT)}`).join(' · ') + ' kcal' + (Math.round(spT) !== 100 ? ` (adds up to ${fmt(spT)}%, treated as proportions)` : '') : 'Set at least one meal above 0';
   const aim = $('#cAim'), prev = aim.value || '-0.5', steps = [2, 1.5, 1, .5];
   aim.innerHTML = steps.map(x => `<option value="${-x}">Lose ${x} ${st.unit} / week</option>`).join('') + '<option value="0">Maintain</option>' + steps.slice().reverse().map(x => `<option value="${x}">Gain ${x} ${st.unit} / week</option>`).join('');
   aim.value = prev;
@@ -1888,7 +1846,6 @@ $$('[data-set]').forEach(i => i.addEventListener('change', () => {
   else if (isFinite(v) && v >= 0) S.settings[k] = Math.round(v);
   save(); toast('Saved');
 }));
-$$('[data-split]').forEach(i => i.addEventListener('change', () => { const v = Math.max(0, Math.round(+i.value || 0)); S.settings.split = {...DEF.settings.split, ...(S.settings.split || {}), [i.dataset.split]: v}; save(); renderGoals(); toast('Saved') }));
 $('#calcBtn').onclick = () => {
   const isImp = S.settings.unit === 'lb';
   const a = +$('#cAge').value, h = isImp ? (+$('#cFt').value || 0) * 30.48 + (+$('#cIn').value || 0) * 2.54 : +$('#cH').value, w = fromUnit(+$('#cW').value);
