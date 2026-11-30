@@ -56,6 +56,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 /* empty fields stay empty: no grey hint text anywhere */
 input::placeholder,textarea::placeholder{color:transparent;opacity:0}
+#wIn::placeholder{color:var(--faint);opacity:1}
 
 /* shell */
 .app{max-width:560px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom));min-height:100vh}
@@ -537,7 +538,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
       </div>
       <div class="card" id="wCard">
         <h2 id="wTitle">Weight</h2>
-        <div class="wrow"><input class="inp num" id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="--"><span class="lbl" id="wUnit">kg</span></div>
+        <div class="wrow"><input class="inp num" id="wIn" type="number" inputmode="decimal" step="0.1"><span class="lbl" id="wUnit">kg</span></div>
       </div>
     </div>
     </div>
@@ -966,7 +967,7 @@ function renderToday() {
   $('#wIn').value = d.weight != null ? +toUnit(d.weight).toFixed(1) : '';
   { const due = isWeighDay(k); $('#wCard').classList.toggle('due', due); $('#wTitle').textContent = due ? 'Weigh-in day' : 'Weight';
     $('#wNotice').hidden = !(due && d.weight == null && k === key(today())); }
-  $('#wIn').placeholder = lastWeight(k) != null ? (+toUnit(lastWeight(k)).toFixed(1)).toString() : '--';
+  $('#wIn').placeholder = lastWeight(k) != null ? (+toUnit(lastWeight(k)).toFixed(1)).toString() : ''; // your latest weight, shown in grey
   aiNotice();
 }
 // weekly weigh-in day: chosen in Settings, otherwise the weekday you started (Monday if no start date)
