@@ -329,7 +329,9 @@ details.more[open] summary::before{content:"− "}
 .src-tabs button.on{color:var(--ink)}
 .src-tabs button.on::after{transform:scaleX(1)}
 .src-tabs button:hover{color:var(--ink)}
-.pick{max-height:min(52vh,440px);overflow:auto;margin:0 -4px;padding:0 4px}
+#fBrowse:not([hidden]){display:flex;flex-direction:column}
+#fBrowse .search{flex:none}
+.pick{flex:1;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}
 .pick li .kc::after{content:" kcal";font-size:11px;color:var(--mute);font-weight:500}
 
 /* ai analyst */
@@ -1141,7 +1143,11 @@ function foodSheet(en) {
     $('#fBList').innerHTML = blist.length ? blist.map((f,i) => `<li data-b="${i}" style="animation-delay:${Math.min(i*25,250)}ms"><div class="nm"><div>${esc(f.name)}</div><small class="num">${[f.p || f.c || f.f ? macroHtml(f.p, f.c, f.f, true) : '', esc(f.sub || '')].filter(Boolean).join(' · ')}</small></div><span class="kc">${fmt(f.cal)}</span></li>`).join('')
       : `<li class="empty" style="cursor:default;background:none">${q ? 'No matches' : empties[src]}</li>`;
   };
+  // the lists take exactly the Enter form's height (and scroll inside), so the dialog never changes size or jumps
+  let formH = 0;
   const setSrc = v => {
+    if (!$('#fForm').hidden) formH = $('#fForm').offsetHeight;
+    $('#fBrowse').style.height = formH ? formH + 'px' : '';
     src = v; $$('#fSrc button').forEach(b => b.classList.toggle('on', b.dataset.s === v));
     $('#fBrowse').hidden = v === 'enter'; $('#fForm').hidden = v !== 'enter';
     if (v !== 'enter') { $('#fBQ').value = ''; drawB(); if (matchMedia('(pointer:fine)').matches) $('#fBQ').focus() }
