@@ -104,6 +104,9 @@ input::placeholder,textarea::placeholder{color:transparent;opacity:0}
 .mac .top2 b{color:var(--ink);font-weight:600;transition:color .3s}
 .mac .top2 b.hit{color:var(--good)}
 .mac .top2 b.over{color:var(--over)}
+.wk-bud{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;animation:viewIn .4s var(--ease)}
+.wb-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.wb-top b{font-weight:600}.wb-top b.over{color:var(--over)}
 .bar{height:6px;border-radius:99px;background:var(--card2);overflow:hidden}
 .bar i{display:block;height:100%;width:0;border-radius:99px;transition:width 1s var(--ease)}
 
@@ -594,6 +597,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
           <div class="stat"><i class="dot" style="background:var(--good)"></i><div><b id="sEx">0</b><span>Burned</span></div></div>
         </div>
       </div>
+      <div class="wk-bud" id="wkBud" hidden></div>
       <div class="macros" id="macros"></div>
     </div>
     <div class="mini">
@@ -771,6 +775,12 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
       <p class="muted" id="cupMath" style="margin:10px 0 0"></p>
     </div>
     <div class="card">
+      <h2>Calorie goal</h2>
+      <div style="margin-top:8px">
+        <div class="setrow stack"><div><div>Hit your goal each</div><div class="muted" id="budHint"></div></div><div class="seg" id="budSeg"><button data-v="day">Day</button><button data-v="week">Week</button></div></div>
+      </div>
+    </div>
+    <div class="card">
       <h2>Exercise</h2>
       <div style="margin-top:8px">
         <div class="setrow stack"><div><div>When you burn calories</div><div class="muted" id="eatHint"></div></div><div class="seg" id="eatSeg"><button data-v="on">Add them to my calories</button><button data-v="off">Keep my calories fixed</button></div></div>
@@ -900,7 +910,19 @@ const ctLbl = u => !u || u === 'pieces' ? 'ct' : u; // older entries said "piece
 const kShort = v => Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : fmt(Math.abs(v));
 const logged = d => d && d.entries && d.entries.length > 0;
 const LV = ['On target', 'A bit over', 'Over', 'Way over'];
-const level = n => { const o = n - S.settings.goal, b = S.settings.bands || [100, 600, 1000]; return o <= b[0] ? 0 : o <= b[1] ? 1 : o <= b[2] ? 2 : 3 };
+// Weekly mode: the week runs from your weigh-in day and the budget is goal x 7.
+// Calories you didn't use roll straight into the next day; going over is shared across the days left,
+// so one big day doesn't wipe out the next one. Either way the week adds up to the same budget.
+const weekStartKey = k => { let d = parse(k); while (d.getDay() !== weighDay()) d = addDays(d, -1); return key(d) };
+const weekMode = () => S.settings.budget === 'week';
+function weekInfo(k) {
+  const G = S.settings.goal, ws = parse(weekStartKey(k)), idx = Math.round((parse(k) - ws) / 864e5);
+  let used = 0; for (let i = 0; i < idx; i++) { const dd = S.days[key(addDays(ws, i))]; used += dd && logged(dd) ? net(dd) : G }
+  const bank = G * idx - used;
+  return {G, ws, idx, used, bank, budget: G * 7, target: Math.max(0, Math.round(G + (bank > 0 ? bank : bank / (7 - idx))))};
+}
+const goalFor = k => k && weekMode() ? weekInfo(k).target : S.settings.goal;
+const level = (n, k) => { const o = n - goalFor(k), b = S.settings.bands || [100, 600, 1000]; return o <= b[0] ? 0 : o <= b[1] ? 1 : o <= b[2] ? 2 : 3 };
 // entries linked to a saved food / recipe: by id, or (older entries) by the same name
 const linkedEntries = (kind, obj) => { const out = [], nm = (obj.name || '').toLowerCase(); Object.values(S.days).forEach(d => d.entries.forEach(e => { if (e[kind] === obj.id || (!e.food && !e.recipe && e.name.toLowerCase() === nm)) out.push(e) })); return out };
 // entries logged by grams (e.g) scale per-100 g values; the rest scale per-serving values
@@ -915,7 +937,7 @@ const mealBudget = (dayKey, meal, skipId) => {
   const d = getDay(dayKey), st = S.settings, order = MEALS.map(x => x[0]);
   const split = {...DEF.settings.split, ...(st.split || {})};
   const others = d.entries.filter(x => x.id !== skipId);
-  const remaining = st.goal + exCredit(d) - sum(others, x => x.cal);
+  const remaining = goalFor(dayKey) + exCredit(d) - sum(others, x => x.cal);
   const inMeal = sum(others.filter(x => x.meal === meal), x => x.cal);
   const later = order.slice(order.indexOf(meal) + 1).filter(m => (split[m] || 0) > 0 && !others.some(x => x.meal === m));
   const share = Math.max(5, split[meal] || 0), laterShare = sum(later, m => split[m]);
@@ -1007,17 +1029,18 @@ function renderToday() {
   $('#datePick').value = key(cur);
   $('#goToday').style.visibility = key(cur) === key(today()) ? 'hidden' : 'visible';
   $('#daySub').textContent = cur.toLocaleDateString(undefined, {month:'long', day:'numeric', year: cur.getFullYear() !== today().getFullYear() ? 'numeric' : undefined});
-  const food = sum(d.entries, e => e.cal), ex = sum(d.exercise, e => e.cal), cr = exCredit(d), n = food - cr, rem = st.goal - n;
-  const over = rem < 0, p = Math.max(0, Math.min(1, n / st.goal));
+  const G = Math.max(1, goalFor(key(cur)));
+  const food = sum(d.entries, e => e.cal), ex = sum(d.exercise, e => e.cal), cr = exCredit(d), n = food - cr, rem = G - n;
+  const over = rem < 0, p = Math.max(0, Math.min(1, n / G));
   $('#ring').classList.toggle('is-over', over);
   requestAnimationFrame(() => {
     // orange = what you ate; green covers it from the start by what you burned; the orange still showing is your net
-    const fF = Math.min(1, food / st.goal), fN = Math.max(0, Math.min(1, n / st.goal));
+    const fF = Math.min(1, food / G), fN = Math.max(0, Math.min(1, n / G));
     if (st.ring !== 'grow' || over) arc($('#ringEat'), 0, 0);
     if (over) { arc($('#ringProg'), 0, 1); arc($('#ringBurn'), 0, 0) }
     else if (st.ring === 'grow') { // ring size = goal + burn; the earned room shows as a soft green zone at the end
       // orange = eaten up to your goal; solid green = exercise calories you've eaten into; soft green = earned room still left
-      const cap = st.goal + Math.max(0, cr), fo = Math.min(1, food / cap), g = st.goal / cap;
+      const cap = G + Math.max(0, cr), fo = Math.min(1, food / cap), g = G / cap;
       arc($('#ringProg'), 0, Math.min(fo, g)); arc($('#ringEat'), g, Math.max(g, fo)); arc($('#ringBurn'), Math.max(g, fo), cr > 0 ? 1 : 0);
     }
     else if (st.ring === 'net') { arc($('#ringProg'), 0, fN); arc($('#ringBurn'), 0, 0) }
@@ -1026,10 +1049,14 @@ function renderToday() {
     $('#ring').classList.toggle('grow', st.ring === 'grow' && !over);
     { const pr = $('#ringProg'), bu = $('#ringBurn'), g = st.ring === 'grow'; if (g !== (bu.nextElementSibling === pr)) pr.parentNode.insertBefore(bu, g ? pr : pr.nextElementSibling) } // orange on top in Grow, green on top otherwise
     $('#ringBurn').style.transitionDelay = st.ring === 'end' ? '.25s' : '0s';
-    $('#ringOver').style.strokeDashoffset = over ? C * (1 - Math.min(1, -rem / st.goal)) : C;
+    $('#ringOver').style.strokeDashoffset = over ? C * (1 - Math.min(1, -rem / G)) : C;
   });
   tween($('#remain'), Math.abs(rem));
   $('#remainCap').textContent = over ? 'kcal over' : 'kcal left';
+  { const wb = $('#wkBud'); wb.hidden = !weekMode();
+    if (weekMode()) { const W = weekInfo(key(cur)), left = W.budget - W.used - n, daysLeft = 6 - W.idx, pct = Math.max(0, Math.min(100, (W.used + n) / W.budget * 100));
+      wb.innerHTML = `<div class="wb-top"><span>This week <span class="muted">· day ${W.idx + 1} of 7</span></span><b class="num${left < 0 ? ' over' : ''}">${fmt(Math.abs(left))} kcal ${left < 0 ? 'over' : 'left'}${left >= 0 && daysLeft ? ` <span class="muted">· ${fmt(left / daysLeft)} a day for ${daysLeft} more day${daysLeft > 1 ? 's' : ''}</span>` : ''}</b></div><div class="bar"><i style="background:var(--acc)" data-w="${pct}"></i></div>`;
+      requestAnimationFrame(() => { const bi = wb.querySelector('.bar i'); if (bi) bi.style.width = bi.dataset.w + '%' }) } }
   tween($('#sFood'), food); tween($('#sEx'), ex);
 
   const mac = [['Protein','p',st.protein,'--pro'],['Carbs','c',st.carbs,'--carb'],['Fat','f',st.fat,'--fat']];
@@ -1357,7 +1384,7 @@ function renderStats() {
   for (let d = new Date(R.s); d <= R.e; d = addDays(d, 1)) { const k = key(d), dd = S.days[k]; days.push({d: new Date(d), k, fut: d > t, log: logged(dd), net: logged(dd) ? net(dd) : 0, food: logged(dd) ? sum(dd.entries, e => e.cal) : 0}) }
   const sk0 = startKey(), L = days.filter(x => x.log && (!sk0 || x.k >= sk0)), past = days.filter(x => !x.fut && (!sk0 || x.k >= sk0));
   const avg = L.length ? sum(L, x => x.net) / L.length : 0;
-  const onT = L.filter(x => level(x.net) === 0).length;
+  const onT = L.filter(x => level(x.net, x.k) === 0).length;
   const bal = sum(L, x => dayDef(S.days[x.k]));
   const perU = S.settings.unit === 'lb' ? 3500 : 7700;
   // previous period avg for delta
@@ -1385,7 +1412,7 @@ function renderStats() {
   if (rMode === 'month') {
     const lead = (R.s.getDay() + 6) % 7;
     $('#cal').innerHTML = ['M','T','W','T','F','S','S'].map(x => `<div class="h">${x}</div>`).join('') + '<div></div>'.repeat(lead) +
-      days.map(x => `<button data-k="${x.k}" style="${x.log ? `--c:var(--lv${level(x.net)});background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)` : ''}" class="${''}${x.k === key(t) ? ' today' : ''}${x.fut ? ' fut' : ''}" aria-label="${x.d.toDateString()}${x.log ? ', ' + fmt(x.net) + ' kcal' : ''}">${x.d.getDate()}</button>`).join('');
+      days.map(x => `<button data-k="${x.k}" style="${x.log ? `--c:var(--lv${level(x.net, x.k)});background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)` : ''}" class="${''}${x.k === key(t) ? ' today' : ''}${x.fut ? ' fut' : ''}" aria-label="${x.d.toDateString()}${x.log ? ', ' + fmt(x.net) + ' kcal' : ''}">${x.d.getDate()}</button>`).join('');
   }
   // weight
   const W = days.filter(x => S.days[x.k] && S.days[x.k].weight != null).map(x => ({d: x.d, w: toUnit(S.days[x.k].weight)}));
@@ -1522,7 +1549,7 @@ function analyst() {
     if (maint) { const defs = L.map(x => dayDef(x.dd)), avgD = defs.length ? defs.reduce((a,b) => a + b, 0) / defs.length : 0; wk.expKcal = defs.reduce((a,b) => a + b, 0) + avgD * (days.length - L.length); wk.expected = wk.expKcal / perU }
     if (sw && ew && ew.k > sw.k) wk.actual = U(sw.w) - U(ew.w);
     // signals
-    wk.overDays = L.filter(x => level(net(x.dd)) >= 1); wk.overKcal = sum(wk.overDays, x => net(x.dd) - st.goal);
+    wk.overDays = L.filter(x => level(net(x.dd), x.k) >= 1); wk.overKcal = sum(wk.overDays, x => net(x.dd) - goalFor(x.k));
     const wkend = L.filter(x => [0,5,6].includes(x.d.getDay())), wkday = L.filter(x => ![0,5,6].includes(x.d.getDay()));
     wk.weekendGap = wkend.length && wkday.length ? sum(wkend, food) / wkend.length - sum(wkday, food) / wkday.length : 0;
     const lastDay = days.at(-1); wk.lastSpike = lastDay && lastDay.log && wk.avgFood ? food(lastDay) - wk.avgFood : 0; wk.lastDayFood = lastDay && lastDay.log ? food(lastDay) : 0;
@@ -1781,7 +1808,7 @@ function renderCal() {
     const pre = startKey() && k < startKey();
     if (!fut && !pre && !adj) past++;
     let cls = 'cm-d' + (adj ? ' adj' : ''), st = `animation-delay:${Math.min((lead + i) * 12, 420)}ms`, kc = '', ks = '', tip = d.toDateString();
-    if (logged(dd) && !pre) { const n = net(dd), lv = level(n), df = dayDef(dd); if (!adj) { counts[lv]++; logged0++; defSum += df } cls += ' lv'; st += `;--c:var(--lv${lv})`; kc = (df >= 0 ? '−' : '+') + fmt(Math.abs(df)); ks = (df >= 0 ? '−' : '+') + kShort(df); tip += ` · ${fmt(n)} kcal · ${LV[lv]}` }
+    if (logged(dd) && !pre) { const n = net(dd), lv = level(n, k), df = dayDef(dd); if (!adj) { counts[lv]++; logged0++; defSum += df } cls += ' lv'; st += `;--c:var(--lv${lv})`; kc = (df >= 0 ? '−' : '+') + fmt(Math.abs(df)); ks = (df >= 0 ? '−' : '+') + kShort(df); tip += ` · ${fmt(n)} kcal · ${LV[lv]}` }
     if (k === key(t)) cls += ' today'; if (fut) cls += ' fut'; if (pre) cls += ' pre'; if (k === startKey()) cls += ' start';
     cells.push(`<button class="${cls}" style="${st}" data-k="${k}" aria-label="${esc(tip)}"><span class="n">${d.getDate()}</span><i class="dot"></i><span class="k num">${kc}</span><span class="ks num">${ks}</span></button>`);
   }
@@ -1789,7 +1816,7 @@ function renderCal() {
   const perU = S.settings.unit === 'lb' ? 3500 : 7700;
   $('#cmSub').textContent = past ? `${logged0} of ${past} days logged · ${counts[0]} on target${logged0 ? ` · ${fmt(Math.abs(defSum))} kcal ${defSum >= 0 ? 'deficit' : 'surplus'} (about ${(Math.abs(defSum) / perU).toFixed(1)} ${S.settings.unit})` : ''}` : 'Nothing to show yet';
   const b = S.settings.bands, g = S.settings.goal;
-  const rng = [`up to ${fmt(g + b[0])}`, `${fmt(g + b[0] + 1)} to ${fmt(g + b[1])}`, `${fmt(g + b[1] + 1)} to ${fmt(g + b[2])}`, `over ${fmt(g + b[2])}`];
+  const rng = weekMode() ? [`up to +${fmt(b[0])}`, `+${fmt(b[0] + 1)} to +${fmt(b[1])}`, `+${fmt(b[1] + 1)} to +${fmt(b[2])}`, `over +${fmt(b[2])}`] : [`up to ${fmt(g + b[0])}`, `${fmt(g + b[0] + 1)} to ${fmt(g + b[1])}`, `${fmt(g + b[1] + 1)} to ${fmt(g + b[2])}`, `over ${fmt(g + b[2])}`];
   $('#cmLegend').innerHTML = LV.map((l,i) => `<span><i style="background:var(--lv${i})"></i>${l} <b>${counts[i]}</b><span class="muted" style="font-size:12px">${rng[i]} kcal</span></span>`).join('')
     + `<span class="cm-note">${S.settings.maintenance > 0 ? `Numbers are each day's deficit against your ${fmt(S.settings.maintenance)} kcal maintenance, exercise included.` : 'Numbers are each day\'s room left against your goal. Add your maintenance on the Goals page to see true deficits.'}</span>`;
 }
@@ -1799,16 +1826,16 @@ const CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function dayChecklist(k) {
   const d = getDay(k), st = S.settings, food = sum(d.entries, e => e.cal), ex = sum(d.exercise, e => e.cal), n = food - exCredit(d), has = logged(d);
   const pro = sum(d.entries, e => e.p), meals = ['breakfast','lunch','dinner'].filter(m => d.entries.some(e => e.meal === m)).length;
-  const over = n - st.goal;
+  const gk = goalFor(k), over = n - gk;
   const rows = [
-    ['Calorie goal', has && level(n) === 0, has ? `${fmt(n)} / ${fmt(st.goal)}` : 'nothing logged'],
+    ['Calorie goal', has && level(n, k) === 0, has ? `${fmt(n)} / ${fmt(gk)}` : 'nothing logged'],
     ['Protein goal', pro >= st.protein && st.protein > 0, `${fmt(pro)} / ${fmt(st.protein)} g`],
     ['Water', (d.water || 0) >= (st.waterGoal || 1893) - 1, `${vol(d.water || 0, false)} / ${vol(st.waterGoal || 1893)}`],
     ['Exercise', d.exercise.length > 0, d.exercise.length ? `${fmt(ex)} kcal` : 'none'],
     ['All 3 meals', meals === 3, `${meals} / 3`],
   ];
   if (isWeighDay(k)) rows.push(['Weigh-in', d.weight != null, d.weight != null ? `${+toUnit(d.weight).toFixed(1)} ${st.unit}` : 'none']);
-  const done = rows.filter(r => r[1]).length, lv = has ? level(n) : null;
+  const done = rows.filter(r => r[1]).length, lv = has ? level(n, k) : null;
   return `<div class="ph"><b>${parse(k).toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'})}</b>${lv != null ? `<span class="tag" style="--c:var(--lv${lv})">${LV[lv]}${over > 0 ? ` · +${fmt(over)}` : ''}</span>` : ''}</div>
     <ul>${rows.map(([l, ok, v]) => `<li class="${ok ? '' : 'no'}"><span class="ck ${ok ? 'y' : 'n'}">${ok ? CK : ''}</span><span>${l}</span><span class="v">${esc(v)}</span></li>`).join('')}</ul>
     <div class="pf">${has ? (() => { const df = dayDef(d); return `${df >= 0 ? 'Deficit' : 'Surplus'} ${fmt(Math.abs(df))} kcal · ` })() : ''}${done} of ${rows.length} done · click to open</div>`;
@@ -2057,6 +2084,8 @@ function renderPrefs() {
   $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === st.theme));
   { const on = st.eatBack !== false; $$('#eatSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (on ? 'on' : 'off'))); $('#eatHint').textContent = on ? `Exercise raises what you can eat (goal ${fmt(st.goal)} + burn). Burned still shows on the Diary.` : `You can always eat ${fmt(st.goal)}, however much you burn. Burned still shows on the Diary, and your calendar deficits still count it.` }
   $$('#ringSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (st.ring || 'grow')));
+  { const wkM = weekMode(); $$('#budSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (wkM ? 'week' : 'day')));
+    $('#budHint').textContent = wkM ? `Your ${fmt(st.goal)} a day becomes ${fmt(st.goal * 7)} for the week (${WEEKDAYS[weighDay()]} to ${WEEKDAYS[(weighDay() + 6) % 7]}). Calories you don't eat carry over to the next day. Going over is shared across the days left in the week. The calendar colours each day against its own target.` : `Every day has the same ${fmt(st.goal)} kcal target.` }
   renderProfile(); renderInstall();
   $('#cupKind').innerHTML = CUPS.map(([v,l,ml]) => `<option value="${v}">${l}${ml && !l.startsWith('Stanley') ? ` · ${cupVol(ml)}` : ''}</option>`).join('');
   $('#cupKind').value = st.cupKind || 'glass';
@@ -2081,6 +2110,7 @@ $$('[data-band]').forEach(i => i.addEventListener('change', () => {
 $('#cupKind').onchange = e => { const c = CUPS.find(x => x[0] === e.target.value); S.settings.cupKind = c[0]; if (c[2]) S.settings.cup = c[2]; save(); renderPrefs(); toast('Saved') };
 $('#cupSize').onchange = e => { const v = +e.target.value; if (v > 0) { S.settings.cup = Math.round(imp() ? v * OZ : v); save(); renderPrefs(); toast('Saved') } };
 $('#ringSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.settings.ring = b.dataset.v; save(); renderPrefs() };
+$('#budSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.settings.budget = b.dataset.v; save(); renderPrefs(); toast(b.dataset.v === 'week' ? 'Weekly goal on' : 'Daily goal on') };
 $('#eatSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.settings.eatBack = b.dataset.v === 'on'; save(); renderPrefs(); toast('Saved') };
 $('#themeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.settings.theme = b.dataset.v; save(); applyTheme(); renderPrefs() };
 
