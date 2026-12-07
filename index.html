@@ -108,8 +108,12 @@ input::placeholder,textarea::placeholder{color:transparent;opacity:0}
 .bar i{display:block;height:100%;width:0;border-radius:99px;transition:width 1s var(--ease)}
 
 /* meals */
-.meal-head{display:flex;align-items:center;gap:8px}
-.meal-head .add{margin-left:8px}
+.meal-head{display:flex;align-items:center;gap:12px;min-height:40px}
+.meal-head .add{flex:none;width:36px;height:36px;border-radius:11px}
+.meal-head .mt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.meal-head h2{margin:0;line-height:1.2}
+.meal-head .tot{font:500 13px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;color:var(--mute);transition:color .3s}
+.meal-head .tot.zero{color:var(--faint)}
 .add{width:32px;height:32px;border-radius:10px;background:var(--acc2);color:var(--acc);display:grid;place-items:center;transition:transform .2s var(--spring)}
 .add:hover{transform:scale(1.08)}.add:active{transform:scale(.9)}
 .add svg{width:16px;height:16px}
@@ -606,7 +610,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
     <div id="meals"></div>
 
     <div class="card ex-card">
-      <div class="meal-head"><h2>Exercise <span class="tot num" id="exTot"></span></h2><button class="add" id="addEx" aria-label="Add exercise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <div class="meal-head"><button class="add" id="addEx" aria-label="Add exercise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><div class="mt"><h2>Exercise</h2><span class="tot zero" id="exTot">0 kcal</span></div></div>
       <ul class="items" id="exList"></ul>
     </div>
     </div>
@@ -1032,11 +1036,11 @@ function renderToday() {
 
   $('#meals').innerHTML = MEALS.map(([m,label]) => {
     const items = d.entries.filter(e => e.meal === m), t = sum(items, e => e.cal);
-    return `<div class="card"><div class="meal-head"><h2>${label} <span class="tot num">${t ? fmt(t) + ' kcal' : ''}</span></h2><button class="add" data-add="${m}" aria-label="Add to ${label}">${icon.plus}</button></div>
+    return `<div class="card"><div class="meal-head"><button class="add" data-add="${m}" aria-label="Add to ${label}">${icon.plus}</button><div class="mt"><h2>${label}</h2><span class="tot${t ? '' : ' zero'}">${fmt(t)} kcal</span></div></div>
     <ul class="items">${items.length ? items.map((e,i) => `<li data-edit="${e.id}" style="animation-delay:${i*40}ms"><div class="nm"><div>${esc(e.name)}</div><small>${[esc(e.g > 0 ? fmt(e.g) + ' g' : e.pu ? `${+(+e.pq).toFixed(2)} ${ctLbl(e.pu)}` : e.servings && e.servings != 1 ? +(+e.servings).toFixed(2) + ' servings' : ''), macroHtml(e.p, e.c, e.f)].filter(Boolean).join(' · ')}</small></div><span class="kc">${fmt(e.cal)}</span></li>`).join('') : `<li class="empty" style="cursor:default;background:none">Nothing logged yet</li>`}</ul></div>`;
   }).join('');
 
-  $('#exTot').textContent = ex ? fmt(ex) + ' kcal' : '';
+  $('#exTot').textContent = (ex ? '−' : '') + fmt(ex) + ' kcal'; $('#exTot').classList.toggle('zero', !ex);
   $('#exList').innerHTML = d.exercise.length ? d.exercise.map((e,i) => `<li data-ex="${e.id}" style="animation-delay:${i*40}ms"><div class="nm"><div>${esc(e.name)}</div></div><span class="kc" style="color:var(--good)">-${fmt(e.cal)}</span></li>`).join('') : `<li class="empty" style="cursor:default;background:none">No exercise logged</li>`;
 
   const wg = st.waterGoal || 1893, cup = st.cup || 237, w = d.water || 0;
