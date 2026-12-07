@@ -354,6 +354,8 @@ details.more[open] summary::before{content:"− "}
 .ai-good span{font-size:12px;font-weight:500;color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent);padding:4px 10px;border-radius:99px}
 .ai-list{margin:0 0 12px;padding-left:18px;display:grid;gap:7px;font-size:14px;color:var(--ink)}
 .ai-list li::marker{color:var(--acc)}
+.ai-list.notes li::marker{color:var(--mute)}
+.ai-sub{font-size:12px;font-weight:600;color:var(--mute);margin:2px 0 6px}
 .ai-tip{background:var(--acc2);border-radius:12px;padding:10px 12px;font-size:14px;display:grid;gap:4px}
 .ai-tip b{font-size:12px;color:var(--acc)}
 .ai-obs{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:12px;padding:12px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
@@ -1486,6 +1488,11 @@ function analyst() {
     const lastDay = days.at(-1); wk.lastSpike = lastDay && lastDay.log && wk.avgFood ? food(lastDay) - wk.avgFood : 0; wk.lastDayFood = lastDay && lastDay.log ? food(lastDay) : 0;
     wk.ateBack = st.eatBack !== false ? sum(L.filter(x => exb(x) > 0), x => Math.max(0, Math.min(exb(x), food(x) - st.goal))) : 0;
     wk.weighs = W.filter(x => x.k >= wsk && x.k <= wdk);
+    wk.bigDays = L.filter(x => net(x.dd) - st.goal >= 500).map(x => ({k: x.k, d: x.d, food: food(x), over: net(x.dd) - st.goal, last: x === lastDay}));
+    wk.lowDays = st.goal ? L.filter(x => food(x) > 0 && food(x) < st.goal - 400).length : 0;
+    const ents = L.flatMap(x => x.dd.entries), calAll = sum(ents, e => e.cal); wk.noMacroPct = calAll ? sum(ents.filter(e => !(e.p > 0) && !(e.c > 0) && !(e.f > 0)), e => e.cal) / calAll : 0;
+    const wDays = days.filter(x => x.dd && x.dd.water > 0); wk.waterAvg = wDays.length >= 3 ? sum(wDays, x => x.dd.water) / wDays.length : 0;
+    wk.weekendFood = wkend.length ? sum(wkend, food) / wkend.length : 0; wk.weekdayFood = wkday.length ? sum(wkday, food) / wkday.length : 0;
     wk.swing = wk.weighs.length >= 3 ? U(Math.max(...wk.weighs.map(x => x.w))) - U(Math.min(...wk.weighs.map(x => x.w))) : 0;
     weeks.push(wk);
     if (ew) prevEnd = ew;
@@ -1509,7 +1516,10 @@ function analyst() {
     const m2 = Math.round(maint * bmr(nowW) / bmr(startW) / 10) * 10;
     if (maint - m2 >= 50) drift = {value: m2, lost: U(startW) - U(nowW)};
   }
-  return {state: 'ok', weeks, obs, drift, maint, u, perU, f1, sk};
+  let pace = null;
+  if (maint && st.goalWeight && nowW && st.goal) { const togo = U(nowW) - U(st.goalWeight), rate = (maint - st.goal) * 7 / perU;
+    if (togo > .2 && rate > .1) { const wks = Math.ceil(togo / rate); pace = {togo, rate, wks, date: addDays(t, wks * 7), lost: startW ? U(startW) - U(nowW) : null} } }
+  return {state: 'ok', weeks, obs, drift, pace, maint, u, perU, f1, sk};
 }
 
 function reviewWeek(wk, A, prev) {
@@ -1527,17 +1537,18 @@ function reviewWeek(wk, A, prev) {
   // shared causes
   const missing = wk.span - wk.logged;
   const slowCauses = () => {
-    if (wk.overDays.length) out.why.push(`${wk.overDays.length} day${wk.overDays.length > 1 ? 's' : ''} went over your goal, adding about ${fmt(wk.overKcal)} kcal (${lbl(wk.overKcal / perU)}).`);
-    if (wk.weekendGap > 300) out.why.push(`Weekends ran about ${fmt(wk.weekendGap)} kcal a day higher than weekdays.`);
+    const smallOver = wk.overDays.filter(x => !wk.bigDays.some(bd => bd.k === x.k)), soK = sum(smallOver, x => net(x.dd) - st.goal);
+    if (smallOver.length) out.why.push(`${wk.bigDays.length ? 'Besides the high day' + (wk.bigDays.length > 1 ? 's' : '') + ', ' : ''}${smallOver.length} day${smallOver.length > 1 ? 's' : ''} went over your goal, adding about ${fmt(soK)} kcal (${lbl(soK / perU)}).`);
+    if (wk.weekendGap > 300 && !wk.bigDays.length) out.why.push(`Weekends ran about ${fmt(wk.weekendGap)} kcal a day higher than weekdays.`);
     if (missing > 0) out.why.push(`${missing} day${missing > 1 ? 's were' : ' was'} not logged. Unlogged days are usually the bigger ones, so the real deficit was probably smaller than I counted.`);
-    if (wk.lastSpike > Math.max(300, wk.avgFood * .25)) out.why.push(`The day before your weigh-in was ${fmt(wk.lastDayFood)} kcal, well above your ${fmt(wk.avgFood)} average. Extra food, salt and carbs hold water for 1 to 3 days and can hide fat loss.`);
+    if (wk.lastSpike > Math.max(300, wk.avgFood * .25) && !wk.bigDays.some(b => b.last)) out.why.push(`The day before your weigh-in was ${fmt(wk.lastDayFood)} kcal, well above your ${fmt(wk.avgFood)} average. Extra food, salt and carbs hold water for 1 to 3 days and can hide fat loss.`);
     if (wk.ateBack > 300) out.why.push(`You ate back about ${fmt(wk.ateBack)} kcal of exercise. Burn numbers are estimates, so eating all of it back can quietly shrink your deficit.`);
     if (prev && prev.burn >= 0 && wk.burn > Math.max(400, prev.burn * 1.5)) out.why.push(`Your exercise jumped to ${fmt(wk.burn)} kcal (from ${fmt(prev.burn)}). New or harder workouts make muscles hold extra water for a few days.`);
     if (P.sex === 'f') out.why.push('Hormonal water retention around your period can hide a full week of progress, then drop off suddenly.');
     if (A.drift) out.why.push(`You are ${lbl(A.drift.lost)} lighter than when your maintenance was set, so it is now closer to ${fmt(A.drift.value)} kcal than ${fmt(A.maint)}.`);
     if (wk.swing >= (u === 'lb' ? 2 : 1)) out.why.push(`Your weigh-ins swung ${lbl(wk.swing)} within the week, which is water noise. Weigh in at the same time each morning, after the bathroom, before eating.`);
     out.why.push('Scale weight can swing 1 to 2 kg (2 to 4 lb) from water alone. One slow week is noise; two slow weeks in a row is a real signal.');
-    if (wk.overDays.length || wk.weekendGap > 300) out.tips.push('Use the portion suggestion when adding food so dinner and weekends fit the day.');
+    if (wk.overDays.length || wk.weekendGap > 300) out.tips.push('Check what is left on the ring before dinner and on weekends, and plan the bigger meals into the day instead of on top of it.');
     if (missing > 0) out.tips.push('Log every day, even rough guesses. A rough log beats a missing one.');
     if (wk.ateBack > 300) out.tips.push('Try Settings > Exercise > Keep my calories fixed, or eat back about half.');
     if (A.drift) out.tips.push(`Recalculate on the Goals page to update your maintenance to about ${fmt(A.drift.value)} kcal.`);
@@ -1566,7 +1577,41 @@ function reviewWeek(wk, A, prev) {
     out.tone = 'warn'; out.title = 'The scale barely moved'; out.text = `${Aw > 0 ? `Down ${lbl(Aw)}` : 'No change'} against an expected ${lbl(E)}. This is usually water hiding progress rather than no progress. What I found:`;
     slowCauses();
   }
+  out.notes = notesFor(wk, A, out.tone);
   return out;
+}
+
+// things worth knowing about the week, whatever the verdict
+function notesFor(wk, A, tone) {
+  const st = S.settings, u = A.u, f1 = A.f1, perU = A.perU, n = [];
+  const lbl = v => `${f1(Math.abs(v))} ${u}`, dn = d => d.toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'});
+  const good = tone === 'great' || tone === 'good', lost = wk.actual > 0;
+  // high days
+  const B = wk.bigDays || [];
+  if (B.length === 1) {
+    const b = B[0];
+    n.push(`${dn(b.d)} was a high day: ${fmt(b.food)} kcal eaten, about ${fmt(b.over)} over your goal. That used roughly ${lbl(b.over / perU)} of the week's planned loss${good && lost ? `, and you still lost ${lbl(wk.actual)}` : ''}. A dinner out or a celebration now and then is part of a normal life; what moves the scale is the week, not one day.`);
+    if (b.last) n.push(`It was also the day before your weigh-in. A big meal, salt and carbs hold water for 1 to 3 days, so ${good ? 'your real loss is probably a little bigger than the scale shows, and' : 'some of this week\'s number is water, not fat, and'} part of it will likely come off by next week's weigh-in.`);
+    else if (tone === 'bad' || tone === 'warn') n.push('One high day explains a little extra water on the scale, but on its own it rarely stalls a whole week.');
+  } else if (B.length > 1) {
+    n.push(`${B.length} days were high (${B.map(b => b.d.toLocaleDateString(undefined, {weekday:'short'})).join(', ')}), together about ${fmt(sum(B, b => b.over))} kcal over your goal, roughly ${lbl(sum(B, b => b.over) / perU)} of planned loss. One high day is nothing to worry about; ${B.length} in a week is worth planning around.`);
+    if (B.some(b => b.last)) n.push('The last one was the day before your weigh-in, so some of that is water that should drop off by next week.');
+  }
+  // weekly average puts single days in context
+  if (A.maint && wk.expKcal != null && wk.span >= 4) { const avg = wk.expKcal / wk.span;
+    n.push(avg > 0 ? `Across the whole week you averaged ${fmt(avg)} kcal a day under maintenance${st.goal ? ` (your plan is ${fmt(A.maint - st.goal)})` : ''}.` : `Across the whole week you averaged ${fmt(-avg)} kcal a day over maintenance, so no loss was expected.`) }
+  // weekend pattern, when there is no single high day to blame
+  if (!B.length && wk.weekendGap > 300) n.push(`Fri to Sun averaged ${fmt(wk.weekendFood)} kcal against ${fmt(wk.weekdayFood)} on weekdays. That is the most common pattern for people starting out, and the easiest one to fix by planning ahead.`);
+  // too-low days
+  if (wk.lowDays >= 2) n.push(`${wk.lowDays} days were more than 400 kcal under your goal. Very low days tend to lead to bigger days later, and they make it hard to get enough protein. Steady days work better than a low day followed by a high one.`);
+  // protein, and whether it is even being logged
+  if (wk.noMacroPct >= .3) n.push(`About ${Math.round(wk.noMacroPct * 100)}% of your calories this week had no macros entered, so your protein average (${fmt(wk.avgProtein)} g) is probably lower on paper than in real life. Adding protein to your saved foods once fixes it for every future log.`);
+  else if (st.protein && wk.avgProtein && wk.avgProtein < st.protein * .7) n.push(`You averaged ${fmt(wk.avgProtein)} g of protein against your ${fmt(st.protein)} g target. Protein keeps you full and protects muscle while you lose. Easy wins: eggs, Greek yogurt, chicken, tuna, cottage cheese, protein shakes.`);
+  // water
+  if (wk.waterAvg && st.waterGoal && wk.waterAvg < st.waterGoal * .7) n.push(`You averaged ${fmt(wk.waterAvg)} ml of water against your ${fmt(st.waterGoal)} ml goal. Drinking enough helps with hunger and makes weigh-ins steadier.`);
+  // exercise and what it means
+  if (wk.burn >= 300 && st.eatBack === false) n.push(`Your ${fmt(wk.burn)} kcal of exercise was a bonus on top of your planned deficit, worth about ${lbl(wk.burn / perU)} extra.`);
+  return n;
 }
 
 function renderAnalyst() {
@@ -1584,9 +1629,11 @@ function renderAnalyst() {
     return `<div class="ai-verdict ${R.tone}"><b>${esc(R.title)}</b></div><p class="ai-text">${esc(R.text)}</p>${stats}
       ${R.good.length ? `<div class="ai-good">${R.good.map(g => `<span>✓ ${esc(g)}</span>`).join('')}</div>` : ''}
       ${R.why.length ? `<ul class="ai-list">${R.why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${R.notes && R.notes.length ? `<div class="ai-sub">Worth knowing</div><ul class="ai-list notes">${R.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${R.tips.length ? `<div class="ai-tip"><b>Try this</b>${R.tips.map(x => `<div>${esc(x)}</div>`).join('')}</div>` : ''}`;
   };
   if (last) h += `<div class="ai-body">${block(last, doneW.at(-2), true)}</div>`;
+  if (A.pace && last) { const P2 = A.pace; h += `<div class="ai-now"><b>${P2.lost > 0 ? `Down ${f1(P2.lost)} ${u} so far, ` : ''}${f1(P2.togo)} ${u} to go</b><span>At your planned ${f1(P2.rate)} ${u} a week that is about ${P2.wks} week${P2.wks > 1 ? 's' : ''}, around ${P2.date.toLocaleDateString(undefined, {month:'long', year:'numeric'})}. Loss slows a little as you get lighter, so I will keep updating this as you weigh in.</span></div>` }
   if (A.obs) h += `<div class="ai-obs"><div><b>Your real maintenance looks like ${fmt(A.obs.value)} kcal</b><small>Worked out from ${A.obs.days} days of your logs and weigh-ins, against the ${fmt(A.maint)} estimate. Updating it moves your goal by ${A.obs.diff > 0 ? '+' : ''}${fmt(A.obs.diff)} to keep the same deficit.</small></div><button class="pill" id="aiApply">Update</button></div>`;
   if (cur0) {
     const L = cur0.days.filter(x => x.log), soFar = A.maint ? sum(L, x => dayDef(x.dd)) : null, wd = cur0.wd.toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'});
