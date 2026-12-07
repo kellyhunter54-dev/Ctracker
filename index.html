@@ -384,7 +384,10 @@ details.more[open] summary::before{content:"− "}
 .ai-older summary{cursor:pointer;color:var(--mute)}
 .ai-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .ai-dot{font-size:12px;font-weight:600}.ai-dot.great,.ai-dot.good{color:var(--good)}.ai-dot.warn{color:var(--lv1)}.ai-dot.bad{color:var(--over)}.ai-dot.info{color:var(--mute)}
-.ai-body{animation:viewIn .5s var(--ease)}.w-notice{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;margin-bottom:14px;border-radius:16px;color:var(--acc);background:var(--acc2);text-align:left;order:1;animation:earnIn2 .5s var(--spring)}
+.ai-body{animation:viewIn .5s var(--ease)}.w-notice{display:flex;align-items:center;gap:10px;width:100%;padding:13px 18px;margin-bottom:16px;border-radius:16px;color:#fff;background:var(--acc);box-shadow:0 6px 20px color-mix(in srgb,var(--acc) 30%,transparent);text-align:left;cursor:pointer;animation:earnIn2 .5s var(--spring);transition:opacity .3s,transform .3s var(--ease),filter .2s}
+.w-notice:hover{filter:brightness(1.06)}.w-notice:active{transform:scale(.99)}
+.w-notice.out{opacity:0;transform:translateY(-6px)}
+.w-notice b{background:rgb(255 255 255/.2);padding:4px 12px;border-radius:99px}
 .w-notice svg{width:18px;height:18px;flex:none}.w-notice span{flex:1;font-weight:600;font-size:14px}.w-notice b{font-size:13px}
 #wCard.due{box-shadow:var(--shadow),inset 0 0 0 2px var(--acc)}
 #wCard.due h2{color:var(--acc)}
@@ -576,6 +579,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
       <button class="ibtn" id="nextDay" aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
       <div class="desk-only head-acts"><button class="pill" id="goToday">Today</button><input class="inp date-pick" id="datePick" type="date" aria-label="Pick a date"><button class="btn add-btn" id="addTop">+ Add food</button></div>
     </header>
+    <button class="w-notice" id="wNotice" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.5 12a2 2 0 0 1-2 1.8h-7a2 2 0 0 1-2-1.8L5 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/><path d="M12 12l2-2"/></svg><span>It's weigh-in day. Log your weight</span><b>Add</b></button>
 
     <div class="cols">
     <div class="col-a">
@@ -605,7 +609,6 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
     </div>
     </div>
     <div class="col-b">
-    <button class="w-notice" id="wNotice" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.5 12a2 2 0 0 1-2 1.8h-7a2 2 0 0 1-2-1.8L5 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/><path d="M12 12l2-2"/></svg><span>It's weigh-in day. Log your weight</span><b>Add</b></button>
     <a class="ai-notice" id="aiNotice" href="#me" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l1.9 5.2 5.2 1.9-5.2 1.9L12 16.7l-1.9-5.2-5.2-1.9 5.2-1.9L12 2.5z"/></svg><span></span><b>View</b></a>
     <div id="meals"></div>
 
@@ -1052,7 +1055,7 @@ function renderToday() {
   $('#wUnit').textContent = st.unit;
   $('#wIn').value = d.weight != null ? +toUnit(d.weight).toFixed(1) : '';
   { const due = isWeighDay(k); $('#wCard').classList.toggle('due', due); $('#wTitle').textContent = due ? 'Weigh-in day' : 'Weight';
-    $('#wNotice').hidden = !(due && d.weight == null && k === key(today())); }
+    wNoticeSet(due && d.weight == null && k === key(today())); } 
   $('#wIn').placeholder = lastWeight(k) != null ? (+toUnit(lastWeight(k)).toFixed(1)).toString() : ''; // your latest weight, shown in grey
   aiNotice();
 }
@@ -1076,9 +1079,16 @@ $('#drops').addEventListener('click', e => {
   d.water = Math.abs((d.water || 0) - full) < 1 ? (n - 1) * cup : full; prune(k); save(); renderToday();
 });
 $('#wNotice').onclick = () => { const i = $('#wIn'); i.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => i.focus(), 350) };
+// orange weigh-in banner: shows on weigh-in day until a weight is entered, then fades away
+function wNoticeSet(show) {
+  const wn = $('#wNotice');
+  if (show) { wn.classList.remove('out'); wn.hidden = false }
+  else if (!wn.hidden && !wn.classList.contains('out')) { wn.classList.add('out'); setTimeout(() => { if (wn.classList.contains('out')) { wn.hidden = true; wn.classList.remove('out') } }, 300) }
+}
 $('#wIn').addEventListener('change', e => {
   const k = key(cur), d = ensureDay(k), v = parseFloat(e.target.value);
   d.weight = isFinite(v) && v > 0 ? fromUnit(v) : null; prune(k); save(); toast(d.weight != null ? 'Weight saved' : 'Weight cleared');
+  wNoticeSet(isWeighDay(k) && d.weight == null && k === key(today()));
 });
 const shift = n => { cur = addDays(cur, n); renderToday() };
 $('#prevDay').onclick = () => shift(-1);
