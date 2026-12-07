@@ -183,11 +183,13 @@ select.inp,.csel-btn{appearance:none;background-image:linear-gradient(45deg,tran
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .seg{display:flex;background:var(--card2);border-radius:14px;padding:4px;gap:2px;position:relative}
-.set-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 18px;overflow-x:auto;scrollbar-width:none}
+.set-tabs{position:relative;display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 18px;overflow-x:auto;scrollbar-width:none}
 .set-tabs::-webkit-scrollbar{display:none}
-.set-tabs button{all:unset;cursor:pointer;padding:10px 14px;font-size:14px;font-weight:500;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color .2s,border-color .2s}
+.set-tabs button{all:unset;cursor:pointer;padding:10px 14px 12px;font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap;transition:color .25s}
 .set-tabs button:hover{color:var(--ink)}
-.set-tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.set-tabs button.on{color:var(--ink)}
+.set-ink{position:absolute;left:0;bottom:0;height:2px;width:0;border-radius:2px;background:var(--acc);pointer-events:none;transition:transform .38s cubic-bezier(.65,0,.25,1),width .38s cubic-bezier(.65,0,.25,1)}
+@media (prefers-reduced-motion:reduce){.set-ink{transition:none}}
 .set-tabs button:focus-visible{color:var(--ink)}
 .set-panel,.set-panel.two{display:none}
 .set-panel.on{display:grid;gap:0;animation:setIn .25s ease}
@@ -729,7 +731,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   <!-- SETTINGS -->
   <section class="view" id="v-preferences">
     <header class="top"><h1>Settings</h1></header>
-    <div class="set-tabs" id="setTabs" role="tablist"><button type="button" role="tab" data-tab="profile">Profile</button><button type="button" role="tab" data-tab="tracking">Tracking</button><button type="button" role="tab" data-tab="appearance">Appearance</button><button type="button" role="tab" data-tab="data">Data</button><button type="button" role="tab" data-tab="app">App</button></div>
+    <div class="set-tabs" id="setTabs" role="tablist"><span class="set-ink" aria-hidden="true"></span><button type="button" role="tab" data-tab="profile">Profile</button><button type="button" role="tab" data-tab="tracking">Tracking</button><button type="button" role="tab" data-tab="appearance">Appearance</button><button type="button" role="tab" data-tab="data">Data</button><button type="button" role="tab" data-tab="app">App</button></div>
     <div class="set-panel two" data-tab="profile">
     <div class="card">
       <h2>Your profile</h2>
@@ -963,7 +965,7 @@ function navClose() { const t = $('.tabs'); if (!t) return; t.classList.remove('
 $$('.view .top').forEach(h => { const b = document.createElement('button'); b.className = 'ibtn menu-btn'; b.setAttribute('aria-label', 'Menu'); b.innerHTML = MENU_IC; b.onclick = navOpen; h.prepend(b) });
 $('#navScrim').onclick = navClose;
 addEventListener('keydown', e => { if (e.key === 'Escape') navClose() });
-$('#setTabs').onclick = e => { const b = e.target.closest('button'); if (b) showSetTab(b.dataset.tab) };
+$('#setTabs').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.tab !== setTab) showSetTab(b.dataset.tab, true) };
 
 /* ---------- routing ---------- */
 let cur = today();
@@ -2016,11 +2018,25 @@ $('#calcBtn').onclick = () => {
 
 /* ================= SETTINGS ================= */
 let setTab = 'profile';
-function showSetTab(t) {
+// the orange bar slides from wherever it is now to the new tab; snaps (no slide) when the page first opens or resizes
+function setInk(animate) {
+  const tabs = $('#setTabs'), b = tabs && tabs.querySelector('button.on'), ink = tabs && tabs.querySelector('.set-ink');
+  if (!b || !ink || !b.offsetWidth) return;
+  const placed = ink.dataset.placed === '1';
+  if (!animate || !placed) ink.style.transition = 'none';
+  ink.style.width = b.offsetWidth + 'px'; ink.style.transform = `translateX(${b.offsetLeft}px)`;
+  if (!animate || !placed) { void ink.offsetWidth; ink.style.transition = '' }
+  ink.dataset.placed = '1';
+  if (animate && tabs.scrollWidth > tabs.clientWidth) b.scrollIntoView({inline: 'nearest', block: 'nearest', behavior: 'smooth'});
+}
+function showSetTab(t, animate) {
   setTab = t;
   $$('#setTabs button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on) });
   $$('.set-panel').forEach(p => p.classList.toggle('on', p.dataset.tab === t));
+  setInk(animate);
 }
+addEventListener('resize', () => setInk(false));
+if (document.fonts) document.fonts.ready.then(() => setInk(false));
 function renderPrefs() {
   const st = S.settings; showSetTab(setTab);
   $$('#unitSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === st.unit));
@@ -2147,7 +2163,7 @@ addEventListener('keydown', e => {
     if (v === 'diary') shift(d);
     else if (v === 'stats') { if (d < 0) rOff--; else if (rOff < 0) rOff++; renderStats() }
     else if (v === 'calendar') { cmOff += d; renderCal() }
-    else if (v === 'preferences') { const T = $$('#setTabs button').map(b => b.dataset.tab); showSetTab(T[(T.indexOf(setTab) + d + T.length) % T.length]); if (document.activeElement && document.activeElement.closest('#setTabs')) document.activeElement.blur() }
+    else if (v === 'preferences') { const T = $$('#setTabs button').map(b => b.dataset.tab); showSetTab(T[(T.indexOf(setTab) + d + T.length) % T.length], true); if (document.activeElement && document.activeElement.closest('#setTabs')) document.activeElement.blur() }
   }
 });
 
