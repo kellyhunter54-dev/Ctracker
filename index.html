@@ -183,6 +183,15 @@ select.inp,.csel-btn{appearance:none;background-image:linear-gradient(45deg,tran
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .seg{display:flex;background:var(--card2);border-radius:14px;padding:4px;gap:2px;position:relative}
+.set-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 18px;overflow-x:auto;scrollbar-width:none}
+.set-tabs::-webkit-scrollbar{display:none}
+.set-tabs button{all:unset;cursor:pointer;padding:10px 14px;font-size:14px;font-weight:500;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color .2s,border-color .2s}
+.set-tabs button:hover{color:var(--ink)}
+.set-tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.set-tabs button:focus-visible{color:var(--ink)}
+.set-panel,.set-panel.two{display:none}
+.set-panel.on{display:grid;gap:0;animation:setIn .25s ease}
+@keyframes setIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .seg button{flex:1;height:38px;border-radius:10px;font-size:13px;font-weight:500;color:var(--mute);transition:all .25s var(--ease);white-space:nowrap}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.08)}
 .btn{height:50px;border-radius:15px;padding:0 20px;font-weight:600;background:var(--acc);color:#fff;transition:transform .15s,filter .2s;width:100%}
@@ -312,6 +321,8 @@ details.more[open] summary::before{content:"− "}
 .left-today{font-size:12px;font-weight:500;color:var(--mute);margin-left:4px}
 .left-today.over{color:var(--over)}
 .csel{position:relative}
+.setrow>.csel{flex-shrink:0;max-width:60%}
+.setrow .csel-btn{width:100%;text-align:left}
 .csel>select{position:absolute;inset:0;opacity:0;pointer-events:none}
 .csel-btn{display:block;width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .csel-btn[aria-expanded=true]{border-color:var(--acc);background-color:var(--card)}
@@ -510,6 +521,10 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 
   /* goals */
   .goal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  #v-preferences{max-width:1040px}
+  .set-panel.on{grid-template-columns:minmax(0,1fr);max-width:640px}
+  .set-panel.two.on{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start;max-width:none}
+  .set-panel.two>.card{margin:0 0 16px}
   #v-calendar{max-width:980px}
   .me-duo{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
   .me-duo>.card{margin:0}
@@ -713,18 +728,9 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 
   <!-- SETTINGS -->
   <section class="view" id="v-preferences">
-    <header class="top"><h1>Settings<span class="sub">Units, appearance and your data</span></h1></header>
-    <div class="goal-grid"><div class="gcol">
-    <div class="card" id="installCard">
-      <h2>Install the app</h2>
-      <div id="installBody" style="margin-top:8px"></div>
-    </div>
-    <div class="card">
-      <h2>Units</h2>
-      <div style="margin-top:8px">
-        <div class="setrow"><div><div>Measurement system</div><div class="muted" id="unitHint"></div></div><div class="seg" id="unitSeg"><button data-v="kg">Metric</button><button data-v="lb">Imperial</button></div></div>
-      </div>
-    </div>
+    <header class="top"><h1>Settings</h1></header>
+    <div class="set-tabs" id="setTabs" role="tablist"><button type="button" role="tab" data-tab="profile">Profile</button><button type="button" role="tab" data-tab="tracking">Tracking</button><button type="button" role="tab" data-tab="appearance">Appearance</button><button type="button" role="tab" data-tab="data">Data</button><button type="button" role="tab" data-tab="app">App</button></div>
+    <div class="set-panel two" data-tab="profile">
     <div class="card">
       <h2>Your profile</h2>
       <p class="muted" style="margin:6px 0 4px">Used for your stats page and to fill in the goal calculator.</p>
@@ -739,6 +745,14 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
       </div>
     </div>
     <div class="card">
+      <h2>Units</h2>
+      <div style="margin-top:8px">
+        <div class="setrow"><div><div>Measurement system</div><div class="muted" id="unitHint"></div></div><div class="seg" id="unitSeg"><button data-v="kg">Metric</button><button data-v="lb">Imperial</button></div></div>
+      </div>
+    </div>
+    </div>
+    <div class="set-panel two" data-tab="tracking">
+    <div class="card">
       <h2>Water</h2>
       <p class="muted" style="margin:6px 0 4px">What you drink from. Each tap in the Diary adds one of these.</p>
       <div style="margin-top:4px">
@@ -746,6 +760,12 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
         <div class="setrow" id="cupRow"><span>Size <span class="muted" id="cupUnit"></span></span><input class="inp num" type="number" inputmode="decimal" step="any" min="1" id="cupSize"></div>
       </div>
       <p class="muted" id="cupMath" style="margin:10px 0 0"></p>
+    </div>
+    <div class="card">
+      <h2>Exercise</h2>
+      <div style="margin-top:8px">
+        <div class="setrow stack"><div><div>When you burn calories</div><div class="muted" id="eatHint"></div></div><div class="seg" id="eatSeg"><button data-v="on">Add them to my calories</button><button data-v="off">Keep my calories fixed</button></div></div>
+      </div>
     </div>
     <div class="card">
       <h2>Calendar colours</h2>
@@ -757,12 +777,8 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
         <div class="setrow"><span class="bandlbl"><i style="background:var(--lv3)"></i>Way over</span><span class="muted" id="bandTop"></span></div>
       </div>
     </div>
-    <div class="card">
-      <h2>Exercise</h2>
-      <div style="margin-top:8px">
-        <div class="setrow stack"><div><div>When you burn calories</div><div class="muted" id="eatHint"></div></div><div class="seg" id="eatSeg"><button data-v="on">Add them to my calories</button><button data-v="off">Keep my calories fixed</button></div></div>
-      </div>
     </div>
+    <div class="set-panel" data-tab="appearance">
     <div class="card">
       <h2>Appearance</h2>
       <div style="margin-top:8px">
@@ -770,12 +786,8 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
         <div class="setrow"><span>Theme</span><div class="seg" id="themeSeg"><button data-v="system">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
       </div>
     </div>
-    <div class="card">
-      <h2>Reset</h2>
-      <p class="muted" style="margin:6px 0 14px">Demo data fills 90 days with sample meals so you can explore the charts. Both actions can be undone right after.</p>
-      <div class="grid2"><button class="btn ghost" id="demoBtn">Load demo data</button><button class="btn danger" id="wipeBtn">Erase all data</button></div>
     </div>
-    </div><div class="gcol">
+    <div class="set-panel two" data-tab="data">
     <div class="card">
       <h2>Move your data to another device</h2>
       <p class="muted" style="margin:6px 0 4px">Your data is saved only in this browser. To use it somewhere else, export a backup here, then import it on the other device from this same page.</p>
@@ -791,7 +803,18 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
       <p class="muted" style="margin:6px 0 14px">Every food and exercise entry as a CSV file you can open in Excel or Google Sheets. This is for viewing, not for importing back.</p>
       <button class="btn ghost" id="csvBtn">Download food log (CSV)</button>
     </div>
-    </div></div>
+    <div class="card">
+      <h2>Reset</h2>
+      <p class="muted" style="margin:6px 0 14px">Demo data fills 90 days with sample meals so you can explore the charts. Both actions can be undone right after.</p>
+      <div class="grid2"><button class="btn ghost" id="demoBtn">Load demo data</button><button class="btn danger" id="wipeBtn">Erase all data</button></div>
+    </div>
+    </div>
+    <div class="set-panel" data-tab="app">
+    <div class="card" id="installCard">
+      <h2>Install the app</h2>
+      <div id="installBody" style="margin-top:8px"></div>
+    </div>
+    </div>
     <p class="foot">Ctracker v2</p>
   </section>
 </div>
@@ -940,6 +963,7 @@ function navClose() { const t = $('.tabs'); if (!t) return; t.classList.remove('
 $$('.view .top').forEach(h => { const b = document.createElement('button'); b.className = 'ibtn menu-btn'; b.setAttribute('aria-label', 'Menu'); b.innerHTML = MENU_IC; b.onclick = navOpen; h.prepend(b) });
 $('#navScrim').onclick = navClose;
 addEventListener('keydown', e => { if (e.key === 'Escape') navClose() });
+$('#setTabs').onclick = e => { const b = e.target.closest('button'); if (b) showSetTab(b.dataset.tab) };
 
 /* ---------- routing ---------- */
 let cur = today();
@@ -1991,8 +2015,14 @@ $('#calcBtn').onclick = () => {
 };
 
 /* ================= SETTINGS ================= */
+let setTab = 'profile';
+function showSetTab(t) {
+  setTab = t;
+  $$('#setTabs button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on) });
+  $$('.set-panel').forEach(p => p.classList.toggle('on', p.dataset.tab === t));
+}
 function renderPrefs() {
-  const st = S.settings;
+  const st = S.settings; showSetTab(setTab);
   $$('#unitSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === st.unit));
   $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === st.theme));
   { const on = st.eatBack !== false; $$('#eatSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (on ? 'on' : 'off'))); $('#eatHint').textContent = on ? `Exercise raises what you can eat (goal ${fmt(st.goal)} + burn). Burned still shows on the Diary.` : `You can always eat ${fmt(st.goal)}, however much you burn. Burned still shows on the Diary, and your calendar deficits still count it.` }
@@ -2117,6 +2147,7 @@ addEventListener('keydown', e => {
     if (v === 'diary') shift(d);
     else if (v === 'stats') { if (d < 0) rOff--; else if (rOff < 0) rOff++; renderStats() }
     else if (v === 'calendar') { cmOff += d; renderCal() }
+    else if (v === 'preferences') { const T = $$('#setTabs button').map(b => b.dataset.tab); showSetTab(T[(T.indexOf(setTab) + d + T.length) % T.length]); if (document.activeElement && document.activeElement.closest('#setTabs')) document.activeElement.blur() }
   }
 });
 
