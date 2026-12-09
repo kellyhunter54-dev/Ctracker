@@ -357,13 +357,17 @@ details.more[open] summary::before{content:"− "}
 #fBrowse .search{flex:none}
 .pick{flex:1;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}
 .pick li .kc::after{content:" kcal";font-size:11px;color:var(--mute);font-weight:500}
-.pick li{display:flex;align-items:center;gap:12px;transition:background .2s}
+.pick li{display:flex;align-items:center;gap:14px;padding:12px 14px;border-top:0;margin-bottom:2px;transition:background .2s}
+.pick li:hover{background:var(--card2)}
 .pick li .nm{flex:1;min-width:0}
-.pick li .ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;transition:background .2s,border-color .2s,transform .25s var(--spring)}
-.pick li .ck svg{width:12px;height:12px;color:#fff;opacity:0;transform:scale(.4);transition:opacity .2s,transform .25s var(--spring)}
-.pick li.sel{background:var(--acc2)}
-.pick li.sel .ck{background:var(--acc);border-color:var(--acc);transform:scale(1.05)}
-.pick li.sel .ck svg{opacity:1;transform:none}
+.pick li .ck{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mute) 55%,transparent);display:grid;place-items:center;transition:background .2s,box-shadow .2s,transform .3s var(--spring)}
+.pick li:hover .ck{box-shadow:inset 0 0 0 1.5px var(--mute)}
+.pick li .ck svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pick li .ck path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .25s var(--ease) .05s}
+.pick li.sel{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.pick li.sel .ck{background:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc);animation:ckPop .3s var(--spring)}
+.pick li.sel .ck path{stroke-dashoffset:0}
+@keyframes ckPop{40%{transform:scale(.85)}100%{transform:scale(1)}}
 .pick-bar{flex:none;display:flex;gap:8px;max-height:0;overflow:hidden;opacity:0;transform:translateY(8px);transition:max-height .3s var(--ease),opacity .25s,transform .3s var(--ease),padding .3s}
 .pick-bar.on{max-height:70px;opacity:1;transform:none;padding-top:12px}
 .pick-bar .btn{margin:0}.pick-bar #pickAdd{flex:1}.pick-bar .ghost{flex:none;width:auto;padding:0 16px}
@@ -1243,7 +1247,7 @@ function foodSheet(en) {
   const drawB = () => {
     const q = $('#fBQ').value.trim().toLowerCase();
     blist = sources[src]().filter(f => !q || f.name.toLowerCase().includes(q));
-    $('#fBList').innerHTML = blist.length ? blist.map((f,i) => `<li data-b="${i}" class="${sel.has(selKey(f)) ? 'sel' : ''}" style="animation-delay:${Math.min(i*25,250)}ms"><i class="ck">${CK}</i><div class="nm"><div>${esc(f.name)}</div><small class="num">${[f.p || f.c || f.f ? (k => macroHtml(f.p * k, f.c * k, f.f * k, true))(f.basis === '100g' ? defAmt(f) / 100 : f.qty > 0 ? defAmt(f) / f.qty : 1) : '', esc(amtSub(f))].filter(Boolean).join(' · ')}</small></div><span class="kc">${fmt(defKcal(f))}</span></li>`).join('')
+    $('#fBList').innerHTML = blist.length ? blist.map((f,i) => `<li data-b="${i}" class="${sel.has(selKey(f)) ? 'sel' : ''}" style="animation-delay:${Math.min(i*25,250)}ms"><i class="ck"><svg viewBox="0 0 24 24"><path pathLength="1" d="M6 12.5l4 4L18 8"/></svg></i><div class="nm"><div>${esc(f.name)}</div><small class="num">${[f.p || f.c || f.f ? (k => macroHtml(f.p * k, f.c * k, f.f * k, true))(f.basis === '100g' ? defAmt(f) / 100 : f.qty > 0 ? defAmt(f) / f.qty : 1) : '', esc(amtSub(f))].filter(Boolean).join(' · ')}</small></div><span class="kc">${fmt(defKcal(f))}</span></li>`).join('')
       : `<li class="empty" style="cursor:default;background:none">${q ? 'No matches' : empties[src]}</li>`;
   };
   // the lists take exactly the Enter form's height (and scroll inside), so the dialog never changes size or jumps
