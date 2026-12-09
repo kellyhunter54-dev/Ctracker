@@ -910,7 +910,7 @@ const cupVol = ml => imp() ? `${+(ml / OZ).toFixed(1)} oz` : `${fmt(ml)} ml`;
 const cupName = () => { const c = CUPS.find(x => x[0] === S.settings.cupKind); return c && c[0] !== 'custom' ? c[1] : 'Container' };
 const toUnit = kg => S.settings.unit === 'lb' ? kg * LB : kg;
 const fromUnit = v => S.settings.unit === 'lb' ? v / LB : v;
-// exercise only raises your calories when "Add burn" is on (Settings > Exercise)
+// exercise only raises your calories when "Add burn" is on (Settings > Tracking > Exercise)
 const exCredit = d => S.settings.eatBack === false ? 0 : sum(d.exercise, e => e.cal);
 const net = d => sum(d.entries, e => e.cal) - exCredit(d);
 // real energy deficit: maintenance - eaten + exercise (exercise always counts here); falls back to goal - net
@@ -1660,11 +1660,11 @@ function reviewWeek(wk, A, prev) {
     if (prev && prev.burn >= 0 && wk.burn > Math.max(400, prev.burn * 1.5)) out.why.push(`Your exercise jumped to ${fmt(wk.burn)} kcal (from ${fmt(prev.burn)}). New or harder workouts make muscles hold extra water for a few days.`);
     if (P.sex === 'f') out.why.push('Hormonal water retention around your period can hide a full week of progress, then drop off suddenly.');
     if (A.drift) out.why.push(`You are ${lbl(A.drift.lost)} lighter than when your maintenance was set, so it is now closer to ${fmt(A.drift.value)} kcal than ${fmt(A.maint)}.`);
-    if (wk.swing >= (u === 'lb' ? 2 : 1)) out.why.push(`Your weigh-ins swung ${lbl(wk.swing)} within the week, which is water noise. Weigh in at the same time each morning, after the bathroom, before eating.`);
+    if (wk.swing >= (u === 'lb' ? 2 : 1) && !(wk.sw && wk.ew && (wk.weighs || []).some(x => x.k > wk.sw.k && x.k < wk.ew.k))) out.why.push(`Your weigh-ins swung ${lbl(wk.swing)} within the week, which is water noise. Weigh in at the same time each morning, after the bathroom, before eating.`);
     out.why.push('Scale weight can swing 1 to 2 kg (2 to 4 lb) from water alone. One slow week is noise; two slow weeks in a row is a real signal.');
     if (wk.overDays.length || wk.weekendGap > 300) out.tips.push('Check what is left on the ring before dinner and on weekends, and plan the bigger meals into the day instead of on top of it.');
     if (missing > 0) out.tips.push('Log every day, even rough guesses. A rough log beats a missing one.');
-    if (wk.ateBack > 300) out.tips.push('Try Settings > Exercise > Keep my calories fixed, or eat back about half.');
+    if (wk.ateBack > 300) out.tips.push('Try Settings > Tracking > Exercise > Keep my calories fixed, or eat back about half.');
     if (A.drift) out.tips.push(`Recalculate on the Goals page to update your maintenance to about ${fmt(A.drift.value)} kcal.`);
     if (!out.tips.length) out.tips.push('Change nothing yet. Keep logging and see what next week says.');
   };
@@ -1710,6 +1710,22 @@ function notesFor(wk, A, tone) {
   } else if (B.length > 1) {
     n.push(`${B.length} days were high (${B.map(b => b.d.toLocaleDateString(undefined, {weekday:'short'})).join(', ')}), together about ${fmt(sum(B, b => b.over))} kcal over your goal, roughly ${lbl(sum(B, b => b.over) / perU)} of planned loss. One high day is nothing to worry about; ${B.length} in a week is worth planning around.`);
     if (B.some(b => b.last)) n.push('The last one was the day before your weigh-in, so some of that is water that should drop off by next week.');
+  }
+  // weights entered between the two weigh-ins: a lower (or higher) reading in the middle explains the end number
+  if (wk.sw && wk.ew && wk.days) {
+    const mids = (wk.weighs || []).filter(x => x.k > wk.sw.k && x.k < wk.ew.k), endU = toUnit(wk.ew.w), startU = toUnit(wk.sw.w), thr = u === 'lb' ? 1 : .5;
+    const lo = mids.reduce((a, x) => !a || x.w < a.w ? x : a, null), hi = mids.reduce((a, x) => !a || x.w > a.w ? x : a, null);
+    const dS = k => parse(k).toLocaleDateString(undefined, {weekday:'long'}), food = x => sum(x.dd.entries, e => e.cal), exb = x => sum(x.dd.exercise, e => e.cal);
+    if (lo && endU - toUnit(lo.w) >= thr) {
+      const back = endU - toUnit(lo.w), drop = startU - toUnit(lo.w), Lg = wk.days.filter(x => x.log), bef = Lg.filter(x => x.k < lo.k), aft = Lg.filter(x => x.k >= lo.k), why = [];
+      const bigAft = B.filter(b => b.k >= lo.k);
+      if (bigAft.length) why.push(`your high day${bigAft.length > 1 ? 's' : ''} on ${bigAft.map(b => dn(b.d)).join(' and ')} came after it, and a big meal holds water for a few days`);
+      else if (bef.length && aft.length && sum(aft, food) / aft.length - sum(bef, food) / bef.length >= 250) why.push(`you ate about ${fmt(sum(aft, food) / aft.length - sum(bef, food) / bef.length)} kcal a day more after it than before`);
+      if (bef.length && aft.length && sum(aft, exb) / aft.length >= Math.max(150, 2 * sum(bef, exb) / bef.length)) why.push('your workouts picked up after it, and sore muscles hold extra water while they repair');
+      n.push(`You weighed ${f1(toUnit(lo.w))} ${u} on ${dS(lo.k)}${drop > 0 ? `, ${lbl(drop)} down from the start of the week` : ''}, then ${f1(endU)} on weigh-in day. Putting ${lbl(back)} of fat back on in ${Math.round((parse(wk.ew.k) - parse(lo.k)) / 864e5)} days would take thousands of extra calories, so this is water. ${why.length ? 'Most likely: ' + why.join(', and ') + '.' : 'Nothing in your log stands out after that day, so it is most likely normal water swing: salt, carbs, sleep, stress, or when you weighed in.'} ${drop > 0 ? `Your ${dS(lo.k)} low shows the deficit is working; expect the scale to catch up over the next week.` : ''}`.trim());
+    } else if (hi && toUnit(hi.w) - Math.max(startU, endU) >= thr) {
+      n.push(`${dS(hi.k)} read ${f1(toUnit(hi.w))} ${u}, ${lbl(toUnit(hi.w) - startU)} above where you started, and it was gone by weigh-in day. That was a temporary water spike, not a gain, which is why one weigh-in a week (same day, same time) is the number to trust.`);
+    }
   }
   // weekly average puts single days in context
   if (A.maint && wk.expKcal != null && wk.span >= 4) { const avg = wk.expKcal / wk.span;
