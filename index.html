@@ -357,6 +357,16 @@ details.more[open] summary::before{content:"− "}
 #fBrowse .search{flex:none}
 .pick{flex:1;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}
 .pick li .kc::after{content:" kcal";font-size:11px;color:var(--mute);font-weight:500}
+.pick li{display:flex;align-items:center;gap:12px;transition:background .2s}
+.pick li .nm{flex:1;min-width:0}
+.pick li .ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;transition:background .2s,border-color .2s,transform .25s var(--spring)}
+.pick li .ck svg{width:12px;height:12px;color:#fff;opacity:0;transform:scale(.4);transition:opacity .2s,transform .25s var(--spring)}
+.pick li.sel{background:var(--acc2)}
+.pick li.sel .ck{background:var(--acc);border-color:var(--acc);transform:scale(1.05)}
+.pick li.sel .ck svg{opacity:1;transform:none}
+.pick-bar{flex:none;display:flex;gap:8px;max-height:0;overflow:hidden;opacity:0;transform:translateY(8px);transition:max-height .3s var(--ease),opacity .25s,transform .3s var(--ease),padding .3s}
+.pick-bar.on{max-height:70px;opacity:1;transform:none;padding-top:12px}
+.pick-bar .btn{margin:0}.pick-bar #pickAdd{flex:1}.pick-bar .ghost{flex:none;width:auto;padding:0 16px}
 
 /* ai analyst */
 .ai-card{padding:20px 22px}
@@ -1150,6 +1160,7 @@ function foodSheet(en) {
   <div id="fBrowse" hidden>
     <div class="search" style="margin:0 0 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="inp" id="fBQ" placeholder="Search" autocomplete="off"></div>
     <ul class="items pick" id="fBList"></ul>
+    <div class="pick-bar" id="pickBar"><button type="button" class="btn ghost" id="pickClear">Clear</button><button type="button" class="btn ghost" id="pickEdit">Adjust amount</button><button type="button" class="btn" id="pickAdd">Add</button></div>
   </div>
   <form id="fForm" autocomplete="off">
     <label class="field"><span>Food</span><input class="inp" id="fName" required value="${esc(en.name || '')}" placeholder="e.g. Greek yogurt" autofocus></label>
@@ -1210,6 +1221,19 @@ function foodSheet(en) {
   setMode(mode);
   // browse saved foods, recipes and recent entries
   let src = 'enter', blist = [];
+  const sel = new Map(); // picked foods, kept while you switch tabs or search
+  const selKey = f => f.name.toLowerCase();
+  const defAmt = f => f.basis === '100g' ? (f.lastG || f.gSize || 100) : f.qty > 0 ? (f.lastQ || f.qty) : 1;
+  const defKcal = f => f.basis === '100g' ? f.cal * defAmt(f) / 100 : f.qty > 0 ? f.cal * defAmt(f) / f.qty : f.cal;
+  // rows show the amount you usually log (what gets added), e.g. "150 g" instead of "per 100 g"
+  const amtSub = f => { const sub = f.sub || '', lbl = f.basis === '100g' ? `${fmt(defAmt(f))} g` : f.qty > 0 ? `${+(+defAmt(f)).toFixed(2)} ct` : '';
+    return !lbl || /^last /.test(sub) ? sub : [lbl, sub.replace(/^per [^·]+(· )?/, '').trim()].filter(Boolean).join(' · ') };
+  const drawBar = () => {
+    const n = sel.size, bar = $('#pickBar'), kc = sum([...sel.values()], defKcal);
+    bar.classList.toggle('on', n > 0);
+    $('#pickAdd').textContent = n ? `Add ${n === 1 ? '1 food' : n + ' foods'} · ${fmt(kc)} kcal` : 'Add';
+    $('#pickEdit').hidden = n !== 1; $('#pickClear').hidden = n < 2;
+  };
   const sources = {
     foods: () => S.foods.slice().sort((a,b) => (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name)).map(f => ({...f, sub: [f.basis === '100g' ? `per ${+(+(f.gSize || 100)).toFixed(1)} g` : f.qty > 0 ? `per ${+f.qty} ${ctLbl(f.unit)}` : '', f.uses ? `logged ${f.uses}×` : ''].filter(Boolean).join(' · ')})),
     recipes: () => S.recipes.slice().sort((a,b) => (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name)).map(r => { const r100 = recipe100(r), gS = r.weight > 0 ? +(r.weight / (+r.servings || 1)).toFixed(1) : 0; return r100 ? {name: r.name, ...r100, basis: '100g', gSize: gS, sub: `recipe · ${fmt(gS)} g serving`} : {name: r.name, ...rTotals(r).per, sub: `recipe · per serving`} }),
@@ -1219,7 +1243,7 @@ function foodSheet(en) {
   const drawB = () => {
     const q = $('#fBQ').value.trim().toLowerCase();
     blist = sources[src]().filter(f => !q || f.name.toLowerCase().includes(q));
-    $('#fBList').innerHTML = blist.length ? blist.map((f,i) => `<li data-b="${i}" style="animation-delay:${Math.min(i*25,250)}ms"><div class="nm"><div>${esc(f.name)}</div><small class="num">${[f.p || f.c || f.f ? (k => macroHtml(f.p * k, f.c * k, f.f * k, true))(f.basis === '100g' ? (f.gSize || 100) / 100 : 1) : '', esc(f.sub || '')].filter(Boolean).join(' · ')}</small></div><span class="kc">${fmt(f.basis === '100g' ? f.cal * (f.gSize || 100) / 100 : f.cal)}</span></li>`).join('')
+    $('#fBList').innerHTML = blist.length ? blist.map((f,i) => `<li data-b="${i}" class="${sel.has(selKey(f)) ? 'sel' : ''}" style="animation-delay:${Math.min(i*25,250)}ms"><i class="ck">${CK}</i><div class="nm"><div>${esc(f.name)}</div><small class="num">${[f.p || f.c || f.f ? (k => macroHtml(f.p * k, f.c * k, f.f * k, true))(f.basis === '100g' ? defAmt(f) / 100 : f.qty > 0 ? defAmt(f) / f.qty : 1) : '', esc(amtSub(f))].filter(Boolean).join(' · ')}</small></div><span class="kc">${fmt(defKcal(f))}</span></li>`).join('')
       : `<li class="empty" style="cursor:default;background:none">${q ? 'No matches' : empties[src]}</li>`;
   };
   // the lists take exactly the Enter form's height (and scroll inside), so the dialog never changes size or jumps
@@ -1233,28 +1257,47 @@ function foodSheet(en) {
   };
   $('#fSrc').onclick = e => { const b = e.target.closest('[data-s]'); if (b) setSrc(b.dataset.s) };
   $('#fBQ').addEventListener('input', drawB);
-  $('#fBList').onclick = e => { const li = e.target.closest('[data-b]'); if (!li) return; fill(blist[+li.dataset.b]); if (mode === 'srv') $('#fSrv').value = 1; upd(); setSrc('enter'); drawSugg(); const sv = $('#fSrv'); if (matchMedia('(pointer:fine)').matches) { sv.focus(); sv.select() } };
+  $('#fBList').onclick = e => { const li = e.target.closest('[data-b]'); if (!li) return; const f = blist[+li.dataset.b], k = selKey(f);
+    if (sel.has(k)) sel.delete(k); else sel.set(k, f); li.classList.toggle('sel', sel.has(k)); drawBar() };
+  const pickOne = f => { fill(f); if (mode === 'srv') $('#fSrv').value = 1; upd(); setSrc('enter'); drawSugg(); const sv = $('#fSrv'); if (matchMedia('(pointer:fine)').matches) { sv.focus(); sv.select() } };
+  $('#pickEdit').onclick = () => { const f = [...sel.values()][0]; sel.clear(); drawBar(); pickOne(f) };
+  $('#pickClear').onclick = () => { sel.clear(); drawBar(); $$('#fBList li.sel').forEach(x => x.classList.remove('sel')) };
+  $('#pickAdd').onclick = () => {
+    if (!sel.size) return;
+    const k = key(cur), d = ensureDay(k), items = [], t0 = Date.now();
+    for (const f of sel.values()) { fill(f); if (mode === 'srv') $('#fSrv').value = 1; else if (!(parseFloat($('#fSrv').value) > 0)) $('#fSrv').value = defAmt(f);
+      const it = buildItem(); if (!it) return; it.t = t0 + items.length; items.push(it) }
+    d.entries.push(...items); save(); closeSheet(); renderToday();
+    toast(items.length === 1 ? `Added ${items[0].name}` : `Added ${items.length} foods`, () => { const dd = ensureDay(k), ids = new Set(items.map(x => x.id)); dd.entries = dd.entries.filter(x => !ids.has(x.id)); prune(k); save(); renderToday() });
+  };
+  $('#fBQ').addEventListener('keydown', e => { if (e.key === 'Enter' && sel.size) { e.preventDefault(); $('#pickAdd').click() } });
+  drawBar();
   if (editing) $('#fSrc').hidden = true;
   if (en.prefill) { fill(en.prefill); setTimeout(() => { const a = $('#fSrv'); if (a && matchMedia('(pointer:fine)').matches) { a.focus(); a.select() } }, 360) }
-  $('#fForm').onsubmit = e => {
-    e.preventDefault();
+  // builds the log entry from the form (also used to add several picked foods at once, so the math is identical)
+  const buildItem = () => {
     const m = mult(), grams = mode === 'g' ? parseFloat($('#fSrv').value) : 0, pcs = mode === 'pc' ? parseFloat($('#fSrv').value) : 0;
-    if (mode === 'g' && !(grams > 0)) { toast('Enter how many grams you had'); $('#fSrv').focus(); return }
-    if (mode === 'pc' && !(parseFloat($('#fPq').value) > 0)) { toast('Enter the serving size'); $('#fPq').focus(); return }
-    if (mode === 'pc' && !(pcs > 0)) { toast(`Enter how many ${pcUnit()} you had`); $('#fSrv').focus(); return }
+    if (mode === 'g' && !(grams > 0)) { toast('Enter how many grams you had'); $('#fSrv').focus(); return null }
+    if (mode === 'pc' && !(parseFloat($('#fPq').value) > 0)) { toast('Enter the serving size'); $('#fPq').focus(); return null }
+    if (mode === 'pc' && !(pcs > 0)) { toast(`Enter how many ${pcUnit()} you had`); $('#fSrv').focus(); return null }
     const g = id => (parseFloat($(id).value) || 0) * m, pv = id => parseFloat($(id).value) || 0;
-    const name = $('#fName').value.trim(); if (!name) return;
+    const name = $('#fName').value.trim(); if (!name) return null;
     const item = {id: en.id || uid(), name, cal: Math.round(g('#fCal')), p: +g('#fP').toFixed(1), c: +g('#fC').toFixed(1), f: +g('#fF').toFixed(1), servings: +m.toFixed(4), meal, t: en.t || Date.now()};
     const to100 = grams ? 100 / pcQty() : 1; // grams: store per-100 g values (what past-entry syncing uses)
     item.per = {cal: pv('#fCal') * to100, p: pv('#fP') * to100, c: pv('#fC') * to100, f: pv('#fF') * to100}; // exact values, so editing never drifts from rounding
     if (grams) { item.g = grams; item.gs = pcQty(); item.servings = +(grams / 100).toFixed(4) }
-    if (mode === 'g' && !(parseFloat($('#fPq').value) > 0)) { toast('Enter the serving size'); $('#fPq').focus(); return }
+    if (mode === 'g' && !(parseFloat($('#fPq').value) > 0)) { toast('Enter the serving size'); $('#fPq').focus(); return null }
     if (pcs) Object.assign(item, {pq: pcs, ps: pcQty(), pu: pcUnit()});
     let sf = S.foods.find(f => f.name.toLowerCase() === name.toLowerCase());
     const rc = S.recipes.find(r => r.name.toLowerCase() === name.toLowerCase());
     if (sf) { sf.uses = (sf.uses || 0) + (editing ? 0 : 1); if (grams && sf.basis === '100g') { sf.lastG = grams; if (!sf.gSize) sf.gSize = pcQty() } if (pcs && sf.basis !== '100g') { sf.lastQ = pcs; if (!sf.qty) { sf.qty = pcQty(); sf.unit = pcUnit() } } }
     else if ($('#fSave') && $('#fSave').checked) { sf = {id: uid(), name, cal: pv('#fCal') * to100, p: pv('#fP') * to100, c: pv('#fC') * to100, f: pv('#fF') * to100, uses: 1, basis: grams ? '100g' : 'serving'}; if (grams) { sf.lastG = grams; sf.gSize = pcQty() } if (pcs) Object.assign(sf, {qty: pcQty(), unit: pcUnit(), lastQ: pcs}); S.foods.push(sf) }
     if (sf) item.food = sf.id; else if (rc) item.recipe = rc.id;
+    return item;
+  };
+  $('#fForm').onsubmit = e => {
+    e.preventDefault();
+    const item = buildItem(); if (!item) return; const name = item.name;
     const k = key(cur), d = ensureDay(k);
     if (editing) d.entries = d.entries.map(x => x.id === en.id ? item : x); else d.entries.push(item);
     save(); closeSheet(); renderToday(); toast(editing ? 'Updated' : `Added ${name}`);
