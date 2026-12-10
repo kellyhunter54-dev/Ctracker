@@ -474,20 +474,45 @@ details.more[open] summary::before{content:"− "}
 .ing .c-amt{position:relative}
 .ing .c-amt .unit{position:absolute;right:10px;bottom:0;height:42px;display:flex;align-items:center;font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
 .ing.linked .c-amt input{padding-right:52px}
-.ingr{display:grid;grid-template-columns:minmax(0,1fr) 140px 80px 32px;gap:8px;align-items:center;margin-bottom:8px;animation:itemIn .3s var(--ease) both}
+.ingr{display:grid;grid-template-columns:minmax(0,1fr) 140px 80px 32px;gap:8px;align-items:center;margin-bottom:8px;position:relative}
+.ingr.fresh{animation:rowIn .32s var(--ease) both}
+@keyframes rowIn{from{opacity:0;transform:translateY(-6px)}}
+.ingr.leaving{height:0!important;margin-bottom:0;opacity:0;transform:translateX(-10px);overflow:hidden;transition:height .22s var(--ease),margin .22s var(--ease),opacity .16s,transform .22s var(--ease)}
+.ingr.open{z-index:30}
+.ingr.open .cb .inp{border-color:var(--acc);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 14%,transparent)}
+.cb-chev{transition:transform .25s var(--ease),color .2s}
+.ingr.open .cb-chev{transform:translateY(-50%) rotate(180deg);color:var(--acc)}
+.cb-dd{position:fixed;left:0;top:0;z-index:120;padding:6px;border-radius:16px;background:light-dark(var(--card),color-mix(in srgb,var(--card) 88%,white 12%));border:1px solid var(--line);
+  box-shadow:0 24px 48px -16px rgb(0 0 0/.45),0 6px 16px -6px rgb(0 0 0/.18);max-height:296px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  transform-origin:50% 0;animation:ddIn .22s var(--ease) both}
+.cb-dd.up{transform-origin:50% 100%;animation-name:ddInUp}
+.cb-dd.out{animation:ddOut .15s ease forwards;pointer-events:none}
+@keyframes ddIn{from{opacity:0;transform:translateY(-8px) scale(.97)}}
+@keyframes ddInUp{from{opacity:0;transform:translateY(8px) scale(.97)}}
+@keyframes ddOut{to{opacity:0;transform:translateY(-4px) scale(.98)}}
+.cb-opt{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:42px;padding:9px 12px;border-radius:11px;text-align:left;font-size:14px;color:var(--ink);transition:background .14s,color .14s;animation:optIn .26s var(--ease) both;animation-delay:var(--d,0ms)}
+.cb-dd.settled .cb-opt{animation:none}
+@keyframes optIn{from{opacity:0;transform:translateY(-3px)}}
+.cb-opt.hi{background:light-dark(var(--card2),rgb(255 255 255/.08))}
+.cb-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-name mark{background:none;color:var(--acc);font-weight:600}
+.cb-meta{flex:none;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute)}
+.cb-meta i{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.6}
+.cb-empty{padding:12px;font-size:13px;color:var(--mute)}
+.cb-sep{height:1px;background:var(--line);margin:6px 6px}
+.cb-new{justify-content:flex-start;gap:10px;color:var(--acc);font-weight:500}
+.cb-plus{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--acc2);flex:none;transition:transform .2s var(--spring)}
+.cb-new.hi .cb-plus{transform:scale(1.08)}
+.cb-plus svg{width:13px;height:13px}
 .ingr.ing-labels{display:grid;font-size:12px;color:var(--faint);margin-bottom:4px;animation:none}.ingr.ing-labels span{padding-left:4px}.ingr.ing-labels span:nth-child(3){text-align:right;padding-right:2px}
 .ingr .inp{height:42px;padding:0 12px;border-radius:11px}
-.cb{position:relative}.cb .inp{padding-right:34px}.cb-chev{position:absolute;right:10px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--mute);cursor:pointer}
+.cb{position:relative}.cb .inp{padding-right:38px}.cb-chev{position:absolute;right:10px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--mute);cursor:pointer}
 .amt-box{position:relative;display:block}.amt-box .inp{text-align:right;padding-right:36px}.amt-box em{position:absolute;right:12px;top:0;height:42px;display:flex;align-items:center;font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
 .amt-box input{-moz-appearance:textfield;appearance:textfield}
 .ingr .kc{text-align:right;font-weight:600}.ingr .kc:not(:empty)::after{content:" kcal";font-size:11px;color:var(--mute);font-weight:500}
 .ingr .rm{width:32px;height:42px;color:var(--faint)}.ingr .rm:hover{color:var(--over)}.ingr .rm svg{width:16px;height:16px}
-.cb-dd{margin:-2px 0 10px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 12px 30px rgb(0 0 0/.18);max-height:260px;overflow:auto;animation:viewIn .18s var(--ease)}
-.cb-opt{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:9px;text-align:left;font-size:14px;transition:background .15s}
-.cb-opt small{color:var(--mute);font-size:12px;white-space:nowrap}
-.cb-opt:hover,.cb-opt.hi{background:var(--card2)}
-.cb-new{justify-content:flex-start;align-items:center;color:var(--acc);font-weight:500}.cb-new svg{width:15px;height:15px}
-.ing-new{margin:0 0 12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card2);animation:viewIn .22s var(--ease)}
+.ing-new{margin:0 0 12px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card2);transform-origin:50% 0;animation:ddIn .26s var(--ease) both}
+.ing-new.out{animation:ddOut .18s ease forwards}
 .ing-new-t{font-weight:600;font-size:14px;margin-bottom:10px}
 .ing-new-g{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
 .ing-new .inp{background:var(--card)}
@@ -2196,36 +2221,55 @@ function recipeSheet(r, logMeal, conv) {
   </form>`, 'wide');
   const box = $('#ings');
   const wv = () => $('#rW') ? +$('#rW').value : 0, ate = () => $('#rAte') ? (+$('#rAte').value || 1) : 1;
-  const totals = () => { const {t, per} = rTotals({ingredients: ings, servings: +$('#rS').value || 1}), w = wv(); $('#rTot').textContent = fmt(t.cal); $('#rPer').textContent = logM ? fmt(per.cal * ate()) + ' kcal' : fmt(per.cal) + ' kcal' + (w > 0 ? ` · ${fmt(t.cal * 100 / w)} / 100 g` : '') };
+  const totals = () => { const {t, per} = rTotals({ingredients: ings, servings: +$('#rS').value || 1}), w = wv(); tween($('#rTot'), t.cal); $('#rPer').textContent = logM ? fmt(per.cal * ate()) + ' kcal' : fmt(per.cal) + ' kcal' + (w > 0 ? ` · ${fmt(t.cal * 100 / w)} / 100 g` : '') };
   if (logM) { $('#rMeal').onclick = e => { const b = e.target.closest('button'); if (!b) return; meal = b.dataset.m; $$('#rMeal button').forEach(x => x.classList.toggle('on', x === b)) }; $('#rAte').addEventListener('input', totals) }
   const foodOf = i => i.food && ingPool().find(x => x.id === i.food);
   const isBlank = i => !String(i.name).trim() && !i.food && !+i.cal;
   const ensureBlank = () => { if (!ings.some(isBlank)) ings.push(blank()) };
   const unitOf = i => { const f = foodOf(i); return f ? ingUnit(f) : '' };
+  const shown = new Set();
   const draw = () => {
-    ensureBlank();
+    ensureBlank(); ings.forEach(i => { if (!i._k) i._k = uid() });
     box.innerHTML = ings.map((i,n) => { const f = foodOf(i), legacy = !f && +i.cal > 0;
-      return `<div class="ingr${f ? ' linked' : ''}" data-i="${n}">
+      return `<div class="ingr${f ? ' linked' : ''}${shown.has(i._k) ? '' : ' fresh'}" data-i="${n}">
       <div class="cb"><input class="inp in-name" data-k="name" value="${esc(i.name)}" aria-label="Ingredient" autocomplete="off"><svg class="cb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
       <label class="amt-box">${f || legacy ? `<input class="inp num" data-k="amt" value="${esc(f ? String(i.amt).replace(/\s*(g|ml|ct|servings?)\s*$/i, '') : i.amt)}" aria-label="Amount"${legacy ? ' readonly' : ''}>${f ? `<em>${unitOf(i)}</em>` : ''}` : ''}</label>
       <b class="kc num">${f || legacy ? fmt(i.cal) : ''}</b>
       ${isBlank(i) ? '<span></span>' : `<button type="button" class="ibtn rm" data-rm="${n}" aria-label="Remove ingredient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`}</div>` }).join('');
+    ings.forEach(i => shown.add(i._k)); box.querySelectorAll('.kc').forEach((el, n) => el._v = +ings[n].cal || 0);
     totals();
   };
   draw();
-  const link = (row, i, f) => { i.food = f.id; i.name = f.name; i.amt = ingDefault(f); Object.assign(i, ingScale(f, i.amt)); ddClose(); draw();
+  const link = (row, i, f) => { i.food = f.id; i.name = f.name; i.amt = ingDefault(f); Object.assign(i, ingScale(f, i.amt)); ddClose(true); draw();
     const a = box.querySelector(`[data-i="${row}"] [data-k=amt]`); if (a) { a.focus(); a.select() } };
-  // dropdown under the ingredient box: your Ingredients, filtered as you type, plus "New ingredient"
-  let dd = null, ddRow = -1, hi = 0;
-  const ddClose = () => { if (dd) dd.remove(); dd = null; ddRow = -1 };
+  // dropdown on the ingredient box: your Ingredients, filtered as you type, plus "New ingredient"
+  let dd = null, ddRow = -1, hi = 0, ddL = [];
+  const hl = (name, q) => { const k = q ? name.toLowerCase().indexOf(q) : -1; return k < 0 ? esc(name) : esc(name.slice(0, k)) + '<mark>' + esc(name.slice(k, k + q.length)) + '</mark>' + esc(name.slice(k + q.length)) };
+  // the list floats above the whole sheet (fixed, follows its box every frame), so it is never cut off
+  const ddClose = now => { if (!dd) return; const el = dd, row = el._row; dd = null; ddRow = -1; cancelAnimationFrame(el._raf); if (row) row.classList.remove('open');
+    if (now === true) return el.remove(); el.classList.add('out'); setTimeout(() => el.remove(), 150) };
+  const ddPlace = el => { const a = el._row && el._row.querySelector('.cb');
+    if (!a || !document.body.contains(a)) { el.remove(); if (dd === el) { dd = null; ddRow = -1 } return }
+    const r = a.getBoundingClientRect(), h = el.offsetHeight, below = innerHeight - r.bottom - 12, up = below < Math.min(h, 220) && r.top > below;
+    el.classList.toggle('up', up); el.style.left = r.left + 'px'; el.style.width = r.width + 'px'; el.style.top = (up ? r.top - h - 8 : r.bottom + 8) + 'px';
+    el.style.maxHeight = Math.max(160, Math.min(296, (up ? r.top : below) - 8)) + 'px';
+    el._raf = requestAnimationFrame(() => ddPlace(el)) };
+  const ddPaint = () => { if (!dd) return; dd.querySelectorAll('.cb-opt').forEach(o => o.classList.toggle('hi', +o.dataset.ix === hi)); const h = dd.querySelector('.cb-opt.hi'); if (h) h.scrollIntoView({block: 'nearest'}) };
   const ddOpen = n => {
-    const rowEl = box.querySelector(`[data-i="${n}"]`); if (!rowEl) return;
-    const q = String(ings[n].name || '').trim().toLowerCase(), L = (S.ingredients || []).filter(x => !q || x.name.toLowerCase().includes(q)).sort((a,b) => (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name));
-    if (ddRow !== n) { ddClose(); dd = document.createElement('div'); dd.className = 'cb-dd'; rowEl.after(dd); ddRow = n; hi = 0 }
-    hi = Math.min(hi, L.length);
-    dd.innerHTML = L.map((x,k) => `<button type="button" class="cb-opt${k === hi ? ' hi' : ''}" data-pk="${x.id}"><span>${esc(x.name)}</span><small class="num">${esc(ingLbl(x))}</small></button>`).join('')
-      + `<button type="button" class="cb-opt cb-new${hi === L.length ? ' hi' : ''}" data-new="1">${icon.plus}<span>New ingredient${q ? `: ${esc(ings[n].name.trim())}` : ''}</span></button>`;
-    dd._list = L;
+    let rowEl = box.querySelector(`[data-i="${n}"]`); if (!rowEl) return;
+    const raw = String(ings[n].name || '').trim(), q = raw.toLowerCase(), all = S.ingredients || [];
+    ddL = all.filter(x => !q || x.name.toLowerCase().includes(q)).sort((a,b) => (q ? (a.name.toLowerCase().startsWith(q) ? 0 : 1) - (b.name.toLowerCase().startsWith(q) ? 0 : 1) : 0) || (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name));
+    const fresh = ddRow !== n;
+    if (fresh) { ddClose(true); dd = document.createElement('div'); dd.className = 'cb-dd'; dd.setAttribute('role', 'listbox'); dd._row = rowEl; document.body.appendChild(dd); rowEl.classList.add('open'); ddRow = n; hi = 0;
+      dd.addEventListener('mousedown', e => e.preventDefault()); // keep focus in the box while picking
+      dd.addEventListener('mouseover', e => { const o = e.target.closest('.cb-opt'); if (o && +o.dataset.ix !== hi) { hi = +o.dataset.ix; ddPaint() } });
+      dd.addEventListener('click', e => { const o = e.target.closest('.cb-opt'); if (!o) return; const n2 = ddRow, i = ings[n2]; if (o.dataset.new) return newForm(n2); const x = S.ingredients.find(y => y.id === o.dataset.pk); if (x) link(n2, i, ingAsFood(x)) }) }
+    else { rowEl = dd._row; dd.classList.add('settled') }
+    hi = Math.min(hi, ddL.length);
+    dd.innerHTML = (ddL.length ? ddL.map((x,k) => `<button type="button" class="cb-opt" role="option" data-ix="${k}" data-pk="${x.id}" style="--d:${Math.min(k, 7) * 22}ms"><span class="cb-name">${hl(x.name, q)}</span><span class="cb-meta num">${esc(+(+x.amt).toFixed(2) + ' ' + x.unit)}<i></i>${fmt(x.cal)} kcal</span></button>`).join('')
+        : `<div class="cb-empty">${all.length ? `No ingredients match “${esc(raw)}”` : 'No ingredients saved yet'}</div>`)
+      + `<div class="cb-sep"></div><button type="button" class="cb-opt cb-new" role="option" data-ix="${ddL.length}" data-new="1" style="--d:${Math.min(ddL.length, 7) * 22 + 30}ms"><span class="cb-plus">${icon.plus}</span><span class="cb-name">${raw ? `Add “${esc(raw)}” as a new ingredient` : 'New ingredient'}</span></button>`;
+    cancelAnimationFrame(dd._raf); ddPlace(dd); ddPaint();
   };
   // define a new ingredient right here (what the package says)
   const newForm = n => {
@@ -2241,7 +2285,8 @@ function recipeSheet(r, logMeal, conv) {
     (v('name').value ? v('amt') : v('name')).focus();
     fm.querySelector('.unit-tg').onclick = e => { const b = e.target.closest('[data-u]'); if (!b) return; unit = b.dataset.u; fm.querySelectorAll('.unit-tg button').forEach(x => x.classList.toggle('on', x === b)) };
     fm.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); v('save').click() } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); v('cancel').click() } });
-    v('cancel').onclick = () => { fm.remove(); box.querySelector(`[data-i="${n}"] .in-name`)?.focus() };
+    const fmClose = () => { fm.classList.add('out'); setTimeout(() => fm.remove(), 180) };
+    v('cancel').onclick = () => { fmClose(); box.querySelector(`[data-i="${n}"] .in-name`)?.focus() };
     v('save').onclick = () => {
       const item = {id: uid(), name: v('name').value.trim(), amt: +v('amt').value, unit, cal: +v('cal').value || 0, p: +v('p').value || 0, c: +v('c').value || 0, f: +v('f').value || 0, uses: 0};
       if (!item.name) { toast('Give it a name'); v('name').focus(); return }
@@ -2252,21 +2297,21 @@ function recipeSheet(r, logMeal, conv) {
   };
   box.addEventListener('focusin', e => { if (e.target.dataset.k === 'name') { const n = +e.target.closest('[data-i]').dataset.i; box.querySelectorAll('.ing-new').forEach(x => x.remove()); ddOpen(n) } });
   box.addEventListener('focusout', e => { if (e.target.dataset.k === 'name') setTimeout(() => { if (!box.contains(document.activeElement) || !document.activeElement.closest('.cb')) { if (!(dd && dd.matches(':hover'))) ddClose() } }, 150) });
-  box.addEventListener('mousedown', e => { if (e.target.closest('.cb-dd')) e.preventDefault() }); // keep focus in the box while picking
   box.addEventListener('click', e => {
-    const o = e.target.closest('.cb-opt');
-    if (o) { const n = ddRow, i = ings[n]; if (o.dataset.new) return newForm(n); const x = S.ingredients.find(y => y.id === o.dataset.pk); if (x) link(n, i, ingAsFood(x)); return }
-    if (e.target.closest('.cb-chev')) { const inp = e.target.closest('.cb').querySelector('input'); inp.focus(); return }
-    const b = e.target.closest('[data-rm]'); if (!b) return; ddClose(); ings.splice(+b.dataset.rm, 1); draw() });
+    if (e.target.closest('.cb-chev')) { const row = e.target.closest('[data-i]'), inp = row.querySelector('.in-name'); if (dd && ddRow === +row.dataset.i) ddClose(); else { inp.focus(); ddOpen(+row.dataset.i) } return }
+    const b = e.target.closest('[data-rm]'); if (!b) return; ddClose(true);
+    const row = b.closest('.ingr'), k = ings[+b.dataset.rm]._k; row.style.height = row.offsetHeight + 'px'; void row.offsetHeight; row.classList.add('leaving');
+    setTimeout(() => { const at = ings.findIndex(x => x._k === k); if (at >= 0) ings.splice(at, 1); draw() }, 230) });
   box.addEventListener('input', e => { const row = e.target.closest('[data-i]'); if (!row) return; const n = +row.dataset.i, i = ings[n], k = e.target.dataset.k; if (!k) return; i[k] = e.target.value;
     if (k === 'name') { if (i.food) { i.food = null; i.cal = ''; i.p = i.c = i.f = ''; i.amt = ''; row.classList.remove('linked'); row.querySelector('.amt-box').innerHTML = ''; row.querySelector('.kc').textContent = '' } hi = 0; ddOpen(n); totals(); return }
     const f = foodOf(i);
-    if (f && k === 'amt') { const v = ingScale(f, i.amt) || {cal: 0, p: 0, c: 0, f: 0}; Object.assign(i, v); row.querySelector('.kc').textContent = fmt(v.cal) }
+    if (f && k === 'amt') { const v = ingScale(f, i.amt) || {cal: 0, p: 0, c: 0, f: 0}; Object.assign(i, v); tween(row.querySelector('.kc'), v.cal) }
     totals() });
   box.addEventListener('keydown', e => {
-    if (e.target.dataset.k === 'name' && dd) { const L = dd._list || [], n = ddRow;
-      if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(hi + 1, L.length); ddOpen(n) }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(hi - 1, 0); ddOpen(n) }
+    if (e.target.dataset.k === 'name' && !dd && e.key === 'ArrowDown') { e.preventDefault(); ddOpen(+e.target.closest('[data-i]').dataset.i); return }
+    if (e.target.dataset.k === 'name' && dd) { const L = ddL, n = ddRow;
+      if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(hi + 1, L.length); ddPaint() }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(hi - 1, 0); ddPaint() }
       else if (e.key === 'Enter') { e.preventDefault(); if (hi < L.length) link(n, ings[n], ingAsFood(L[hi])); else newForm(n) }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ddClose() } }
     else if (e.target.dataset.k === 'amt' && e.key === 'Enter') { e.preventDefault(); const nx = box.querySelector(`[data-i="${ings.findIndex(isBlank)}"] .in-name`); if (nx) nx.focus() } });
