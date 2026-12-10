@@ -1227,6 +1227,13 @@ function suggestions(q) {
   if (q) list = list.filter(f => f.name.toLowerCase().includes(q.toLowerCase()));
   return list.sort((a,b) => (b.uses||0) - (a.uses||0)).slice(0, 12);
 }
+// ingredients for a food: its own list, or rebuilt from the last time it was logged from the Ingredients tab
+const foodIngs = f => {
+  if (f && f.ingredients && f.ingredients.length) return f.ingredients;
+  const e = f && linkedEntries('food', f).filter(x => x.mix && x.mix.length).sort((a,b) => (b.t||0) - (a.t||0))[0]; if (!e) return undefined;
+  return e.mix.map(m => { const x = (S.ingredients || []).find(y => y.id === m.id); if (!x) return null; const v = ingFor(x, m.used);
+    return {name: x.name, amt: String(m.used), cal: Math.round(v.cal), p: +v.p.toFixed(1), c: +v.c.toFixed(1), f: +v.f.toFixed(1), food: x.id} }).filter(Boolean);
+};
 const BUILD_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M18 15v6M15 18h6"/></svg>';
 function foodSheet(en) {
   const editing = !!en.id, s = en.servings || 1;
@@ -1268,7 +1275,7 @@ function foodSheet(en) {
       <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" id="fP" type="number" inputmode="decimal" step="any" min="0" value="${per('p')}"></label><label class="field"><span>Carbs g</span><input class="inp num" id="fC" type="number" inputmode="decimal" step="any" min="0" value="${per('c')}"></label><label class="field"><span>Fat g</span><input class="inp num" id="fF" type="number" inputmode="decimal" step="any" min="0" value="${per('f')}"></label></div>
     </details>
     ${editing ? '' : `<label class="chk"><input type="checkbox" id="fSave"> Save to My foods</label>`}
-    <button type="button" class="build-btn" id="fBuild">${BUILD_IC}${editing && (S.recipes.some(x => x.id === en.recipe) || (S.foods.find(x => x.id === en.food) || {}).ingredients) ? 'Edit ingredients' : 'Build from ingredients'}</button>
+    <button type="button" class="build-btn" id="fBuild">${BUILD_IC}${editing && (S.recipes.some(x => x.id === en.recipe) || foodIngs(S.foods.find(x => x.id === en.food))) ? 'Edit ingredients' : 'Build from ingredients'}</button>
     <div class="preview"><span>Total <small class="left-today" id="fLeft"></small></span><b class="num" id="fTot">0 kcal</b></div>
     <button class="btn" type="submit">${editing ? 'Save changes' : 'Add to log'}</button>
     ${editing ? `<button class="btn danger" type="button" id="fDel" style="margin-top:6px">Delete entry</button>` : ''}
@@ -1279,7 +1286,7 @@ function foodSheet(en) {
     const rc = S.recipes.find(x => x.id === en.recipe); if (rc) return recipeSheet(rc);
     const sf = S.foods.find(x => x.id === en.food) || S.foods.find(x => x.name.toLowerCase() === en.name.toLowerCase());
     const past = sf ? linkedEntries('food', sf) : linkedEntries('food', {id: '-', name: en.name});
-    recipeSheet({name: en.name, servings: 1, ingredients: sf && sf.ingredients}, null, {food: sf || null, past});
+    recipeSheet({name: sf ? sf.name : en.name, servings: 1, ingredients: sf ? foodIngs(sf) : undefined}, null, {food: sf || null, past});
   };
   $('#fMeal').onclick = e => { const b = e.target.closest('button'); if (!b) return; meal = b.dataset.m; $$('#fMeal button').forEach(x => x.classList.toggle('on', x === b)); hint() };
   const hint = () => {};
@@ -1449,6 +1456,9 @@ function foodSheet(en) {
     if (sf) { sf.uses = (sf.uses || 0) + (editing ? 0 : 1); if (grams && sf.basis === '100g') { sf.lastG = grams; if (!sf.gSize) sf.gSize = pcQty() } if (pcs && sf.basis !== '100g') { sf.lastQ = pcs; if (!sf.qty) { sf.qty = pcQty(); sf.unit = pcUnit() } } }
     else if ($('#fSave') && $('#fSave').checked) { sf = {id: uid(), name, cal: pv('#fCal') * to100, p: pv('#fP') * to100, c: pv('#fC') * to100, f: pv('#fF') * to100, uses: 1, basis: grams ? '100g' : 'serving'}; if (grams) { sf.lastG = grams; sf.gSize = pcQty() } if (pcs) Object.assign(sf, {qty: pcQty(), unit: pcUnit(), lastQ: pcs}); S.foods.push(sf) }
     if (sf) item.food = sf.id; else if (rc) item.recipe = rc.id;
+    else if (editing && en.food && S.foods.some(x => x.id === en.food)) item.food = en.food; // renamed entry: still the same food
+    else if (editing && en.recipe && S.recipes.some(x => x.id === en.recipe)) item.recipe = en.recipe;
+    if (editing && en.mix) item.mix = en.mix;
     return item;
   };
   $('#fForm').onsubmit = e => {
@@ -2136,7 +2146,7 @@ function savedFoodSheet(f) {
     <div class="grid2" style="align-items:end"><label class="field" id="sfPc"><span id="sfLQ" class="lbl-row">Serving size<span class="unit-tg" id="sfUnit"><button type="button" data-u="100g">g</button><button type="button" data-u="pc">ct</button></span></span><input class="inp num" id="sfQ" type="number" inputmode="decimal" step="any" min="0.1" value="${f.basis === '100g' ? +(+(f.gSize || 100)).toFixed(1) : f.qty || ''}"></label>
     <label class="field"><span>Calories per serving</span><input class="inp num" id="sfC" type="number" inputmode="decimal" step="any" min="0" required value="${sfv(f.cal)}"></label></div>
     <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" id="sfP" type="number" step="any" min="0" value="${sfv(f.p)}"></label><label class="field"><span>Carbs g</span><input class="inp num" id="sfCa" type="number" step="any" min="0" value="${sfv(f.c)}"></label><label class="field"><span>Fat g</span><input class="inp num" id="sfF" type="number" step="any" min="0" value="${sfv(f.f)}"></label></div>
-    ${editing ? `<button type="button" class="build-btn" id="sfBuild">${BUILD_IC}${f.ingredients && f.ingredients.length ? `Edit ingredients (${f.ingredients.length})` : 'Build from ingredients'}</button>` : ''}
+    ${editing ? `<button type="button" class="build-btn" id="sfBuild">${BUILD_IC}${editing && foodIngs(f) && foodIngs(f).length ? `Edit ingredients (${foodIngs(f).length})` : 'Build from ingredients'}</button>` : ''}
     ${editing ? syncBox(linkedEntries('food', f).length) : ''}
     <button class="btn" type="submit">Save</button>${editing ? '<button class="btn danger" type="button" id="sfDel" style="margin-top:6px">Delete</button>' : ''}</form>`);
   let basis = f.basis === '100g' ? '100g' : f.qty > 0 ? 'pc' : 'serving';
@@ -2144,7 +2154,7 @@ function savedFoodSheet(f) {
   $('#sfB').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v === 'amt' ? '100g' : 'serving'; if ((v === 'serving') === (basis === 'serving')) return; setB(v, true); if (v !== 'serving') $('#sfQ').focus() };
   $('#sfUnit').onclick = e => { e.preventDefault(); const b = e.target.closest('[data-u]'); if (b && b.dataset.u !== basis) setB(b.dataset.u) };
   setB(basis);
-  if ($('#sfBuild')) $('#sfBuild').onclick = () => recipeSheet({name: f.name, servings: 1, ingredients: f.ingredients}, null, {food: f, past: linkedEntries('food', f)});
+  if ($('#sfBuild')) $('#sfBuild').onclick = () => recipeSheet({name: f.name, servings: 1, ingredients: foodIngs(f)}, null, {food: f, past: linkedEntries('food', f)});
   $('#sfForm').onsubmit = e => { e.preventDefault();
     const old = structuredClone(S), past = editing ? linkedEntries('food', f) : [];
     const q = +$('#sfQ').value;
@@ -2153,6 +2163,7 @@ function savedFoodSheet(f) {
     const item = {id: f.id || uid(), name: $('#sfN').value.trim(), cal: (+$('#sfC').value || 0) * k, p: (+$('#sfP').value || 0) * k, c: (+$('#sfCa').value || 0) * k, f: (+$('#sfF').value || 0) * k, uses: f.uses || 0, basis: basis === '100g' ? '100g' : 'serving'};
     if (basis === '100g') { item.gSize = q; if (f.lastG) item.lastG = f.lastG }
     if (basis === 'pc') Object.assign(item, {qty: q, unit: 'ct', lastQ: f.lastQ});
+    if (f.ingredients && f.ingredients.length) item.ingredients = f.ingredients; // renaming or editing never drops the ingredient list
     if (editing) S.foods = S.foods.map(x => x.id === f.id ? item : x); else S.foods.push(item);
     const sync = $('#syncPast') && $('#syncPast').checked && past.length;
     if (sync) applyPer(past, 'food', item.id, item.name, item.basis === '100g' ? null : item, item.basis === '100g' ? item : null);
