@@ -49,4 +49,4 @@ When you change the code, bump `VERSION` in `sw.js` so installed copies get the 
 | `manifest.webmanifest` | App name, icons, colours and home-screen shortcuts for "install" |
 | `sw.js` | Service worker: offline use and update notices |
 | `icon.svg`, `icons/` | App icons (PNG sizes for Android/iPhone, maskable icon) |
-- **Build from ingredients** (Add food): put a meal together from your saved foods. Type the amount (g, ct or servings) and calories and macros work out automatically; anything not saved can be typed by hand. Log it, and optionally save it as a recipe to reuse or tweak. Recipes use the same ingredient picker.
+- **Build from ingredients** (Add food): put a meal together from your saved foods. Type the amount (g, ct or servings) and calories and macros work out automatically; anything not saved can be typed by hand. Log it, and optionally save it as a recipe to reuse or tweak. Recipes use the same ingredient picker. Editing a saved food or a logged entry also offers **Build from ingredients**, which turns it into a recipe and can update all past entries; entries that already come from a recipe show **Edit ingredients**.
