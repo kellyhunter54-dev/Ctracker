@@ -474,6 +474,25 @@ details.more[open] summary::before{content:"− "}
 .ing .c-amt{position:relative}
 .ing .c-amt .unit{position:absolute;right:10px;bottom:0;height:42px;display:flex;align-items:center;font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
 .ing.linked .c-amt input{padding-right:52px}
+.ingr{display:grid;grid-template-columns:minmax(0,1fr) 140px 80px 32px;gap:8px;align-items:center;margin-bottom:8px;animation:itemIn .3s var(--ease) both}
+.ingr.ing-labels{display:grid;font-size:12px;color:var(--faint);margin-bottom:4px;animation:none}.ingr.ing-labels span{padding-left:4px}.ingr.ing-labels span:nth-child(3){text-align:right;padding-right:2px}
+.ingr .inp{height:42px;padding:0 12px;border-radius:11px}
+.cb{position:relative}.cb .inp{padding-right:34px}.cb-chev{position:absolute;right:10px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--mute);cursor:pointer}
+.amt-box{position:relative;display:block}.amt-box .inp{text-align:right;padding-right:36px}.amt-box em{position:absolute;right:12px;top:0;height:42px;display:flex;align-items:center;font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
+.amt-box input{-moz-appearance:textfield;appearance:textfield}
+.ingr .kc{text-align:right;font-weight:600}.ingr .kc:not(:empty)::after{content:" kcal";font-size:11px;color:var(--mute);font-weight:500}
+.ingr .rm{width:32px;height:42px;color:var(--faint)}.ingr .rm:hover{color:var(--over)}.ingr .rm svg{width:16px;height:16px}
+.cb-dd{margin:-2px 0 10px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 12px 30px rgb(0 0 0/.18);max-height:260px;overflow:auto;animation:viewIn .18s var(--ease)}
+.cb-opt{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:9px;text-align:left;font-size:14px;transition:background .15s}
+.cb-opt small{color:var(--mute);font-size:12px;white-space:nowrap}
+.cb-opt:hover,.cb-opt.hi{background:var(--card2)}
+.cb-new{justify-content:flex-start;align-items:center;color:var(--acc);font-weight:500}.cb-new svg{width:15px;height:15px}
+.ing-new{margin:0 0 12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card2);animation:viewIn .22s var(--ease)}
+.ing-new-t{font-weight:600;font-size:14px;margin-bottom:10px}
+.ing-new-g{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ing-new .inp{background:var(--card)}
+.ing-new input[type=number]{-moz-appearance:textfield;appearance:textfield}.ing-new input::-webkit-inner-spin-button,.ing-new input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+@media (max-width:640px){.ingr{grid-template-columns:minmax(0,1fr) 110px 32px;row-gap:6px}.ingr .cb{grid-column:1/3}.ingr .rm{grid-column:3;grid-row:1}.ingr .amt-box{grid-row:2;grid-column:2}.ingr .kc{grid-row:2;grid-column:1;text-align:left}.ingr.ing-labels{display:none}.ing-new-g{grid-template-columns:1fr 1fr}.ing-new-g .field:first-child{grid-column:1/3}}
 .ing-adds{display:flex;gap:8px;flex-wrap:wrap}
 .pill.acc{background:var(--acc2);color:var(--acc)}
 .ing-pop{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);animation:viewIn .25s var(--ease)}
@@ -2161,63 +2180,98 @@ function recipeSheet(r, logMeal, conv) {
     <div class="rhead"><label class="field"><span>${logM ? 'Meal name' : 'Recipe name'}</span><input class="inp" id="rN" required value="${esc(r.name || '')}" autofocus></label>
     <label class="field"><span>Makes (servings)</span><input class="inp num" id="rS" type="number" inputmode="decimal" min="0.1" step="any" required value="${esc(r.servings || (logM ? 1 : 4))}"></label></div>
     ${logM ? '' : `<label class="field"><span>Cooked weight of the whole dish (g), optional</span><input class="inp num" id="rW" type="number" inputmode="decimal" min="1" step="any" value="${esc(r.weight || '')}"></label>`}
-    <div class="ing-head"><span>Ingredients</span><span class="muted">pick from Ingredients or My foods and type the amount, or type the calories</span></div>
-    <div class="ing ing-labels"><span>Ingredient</span><span>Amount</span><span>kcal</span><span>Protein</span><span>Carbs</span><span>Fat</span><span></span></div>
+    <div class="ing-head"><span>Ingredients</span><span class="muted">pick an ingredient, then type how much you used</span></div>
+    <div class="ingr ing-labels"><span>Ingredient</span><span>Amount</span><span>kcal</span><span></span></div>
     <div id="ings"></div>
-    <div class="ing-adds"><button type="button" class="pill acc" id="pickIng">+ From Ingredients</button><button type="button" class="pill" id="addIng">+ Type one in</button></div>
-    <div class="ing-pop" id="ingPop" hidden><div class="search" style="margin:0 0 8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="inp" id="ingPQ" autocomplete="off" aria-label="Search ingredients"></div><ul class="items pick" id="ingPL"></ul></div>
     ${logM ? `<label class="field" style="margin-top:16px;max-width:220px"><span>Servings you ate</span><input class="inp num" id="rAte" type="number" inputmode="decimal" min="0.1" step="any" value="1"></label>
     <label class="chk"><input type="checkbox" id="rKeep" checked> Save as a recipe</label>` : `<label class="field" style="margin-top:16px"><span>Notes or instructions</span><textarea class="inp ta" id="rNotes" rows="4">${esc(r.notes || '')}</textarea></label>`}
     <div class="preview"><span>Whole ${logM ? 'meal' : 'recipe'} <b class="num" id="rTot" style="font-size:16px">0</b> kcal</span><span>${logM ? 'You ate' : 'Per serving'} <b class="num" id="rPer">0</b></span></div>
     ${editing ? syncBox(linkedEntries('recipe', r).length) : conv ? syncBox(conv.past.length) : ''}
     <button class="btn" type="submit">${logM ? 'Add to log' : editing ? 'Save changes' : 'Save recipe'}</button>
     ${editing ? `<button class="btn danger" type="button" id="rDel" style="margin-top:6px">Delete recipe</button>` : ''}
-  </form>
-  <datalist id="foodDL">${[...new Set(ingPool().map(f => f.name))].map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>`, 'wide');
+  </form>`, 'wide');
   const box = $('#ings');
   const wv = () => $('#rW') ? +$('#rW').value : 0, ate = () => $('#rAte') ? (+$('#rAte').value || 1) : 1;
   const totals = () => { const {t, per} = rTotals({ingredients: ings, servings: +$('#rS').value || 1}), w = wv(); $('#rTot').textContent = fmt(t.cal); $('#rPer').textContent = logM ? fmt(per.cal * ate()) + ' kcal' : fmt(per.cal) + ' kcal' + (w > 0 ? ` · ${fmt(t.cal * 100 / w)} / 100 g` : '') };
   if (logM) { $('#rMeal').onclick = e => { const b = e.target.closest('button'); if (!b) return; meal = b.dataset.m; $$('#rMeal button').forEach(x => x.classList.toggle('on', x === b)) }; $('#rAte').addEventListener('input', totals) }
   const foodOf = i => i.food && ingPool().find(x => x.id === i.food);
+  const isBlank = i => !String(i.name).trim() && !i.food && !+i.cal;
+  const ensureBlank = () => { if (!ings.some(isBlank)) ings.push(blank()) };
+  const unitOf = i => { const f = foodOf(i); return f ? ingUnit(f) : '' };
   const draw = () => {
-    box.innerHTML = ings.map((i,n) => `<div class="ing${foodOf(i) ? ' linked' : ''}" data-i="${n}">
-      <input class="inp in-name" data-k="name" list="foodDL" value="${esc(i.name)}" aria-label="Ingredient">
-      <label class="mf c-amt"><i>Amount</i><input class="inp" data-k="amt" value="${esc(foodOf(i) ? String(i.amt).replace(/\s*(g|ct|servings?)\s*$/i, '') : i.amt)}" aria-label="Amount">${foodOf(i) ? `<em class="unit">${ingUnit(foodOf(i))}</em>` : ''}</label>
-      <label class="mf c-cal"><i>kcal</i><input class="inp num" data-k="cal" type="number" inputmode="decimal" step="any" min="0" value="${esc(i.cal)}" aria-label="Calories"></label>
-      <label class="mf c-p"><i>Protein</i><input class="inp num" data-k="p" type="number" inputmode="decimal" step="any" min="0" value="${esc(i.p)}" aria-label="Protein grams"></label>
-      <label class="mf c-c"><i>Carbs</i><input class="inp num" data-k="c" type="number" inputmode="decimal" step="any" min="0" value="${esc(i.c)}" aria-label="Carbs grams"></label>
-      <label class="mf c-f"><i>Fat</i><input class="inp num" data-k="f" type="number" inputmode="decimal" step="any" min="0" value="${esc(i.f)}" aria-label="Fat grams"></label>
-      <button type="button" class="ibtn rm" data-rm="${n}" aria-label="Remove ingredient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('');
+    ensureBlank();
+    box.innerHTML = ings.map((i,n) => { const f = foodOf(i), legacy = !f && +i.cal > 0;
+      return `<div class="ingr${f ? ' linked' : ''}" data-i="${n}">
+      <div class="cb"><input class="inp in-name" data-k="name" value="${esc(i.name)}" aria-label="Ingredient" autocomplete="off"><svg class="cb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+      <label class="amt-box">${f || legacy ? `<input class="inp num" data-k="amt" value="${esc(f ? String(i.amt).replace(/\s*(g|ml|ct|servings?)\s*$/i, '') : i.amt)}" aria-label="Amount"${legacy ? ' readonly' : ''}>${f ? `<em>${unitOf(i)}</em>` : ''}` : ''}</label>
+      <b class="kc num">${f || legacy ? fmt(i.cal) : ''}</b>
+      ${isBlank(i) ? '<span></span>' : `<button type="button" class="ibtn rm" data-rm="${n}" aria-label="Remove ingredient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`}</div>` }).join('');
     totals();
   };
   draw();
-  const link = (row, i, f) => { i.food = f.id; i.name = f.name; if (!ingScale(f, i.amt) || !/\d/.test(i.amt)) i.amt = ingDefault(f); Object.assign(i, ingScale(f, i.amt)); draw();
+  const link = (row, i, f) => { i.food = f.id; i.name = f.name; i.amt = ingDefault(f); Object.assign(i, ingScale(f, i.amt)); ddClose(); draw();
     const a = box.querySelector(`[data-i="${row}"] [data-k=amt]`); if (a) { a.focus(); a.select() } };
-  box.addEventListener('input', e => { const row = e.target.closest('[data-i]'); if (!row) return; const i = ings[+row.dataset.i], k = e.target.dataset.k; i[k] = e.target.value;
+  // dropdown under the ingredient box: your Ingredients, filtered as you type, plus "New ingredient"
+  let dd = null, ddRow = -1, hi = 0;
+  const ddClose = () => { if (dd) dd.remove(); dd = null; ddRow = -1 };
+  const ddOpen = n => {
+    const rowEl = box.querySelector(`[data-i="${n}"]`); if (!rowEl) return;
+    const q = String(ings[n].name || '').trim().toLowerCase(), L = (S.ingredients || []).filter(x => !q || x.name.toLowerCase().includes(q)).sort((a,b) => (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name));
+    if (ddRow !== n) { ddClose(); dd = document.createElement('div'); dd.className = 'cb-dd'; rowEl.after(dd); ddRow = n; hi = 0 }
+    hi = Math.min(hi, L.length);
+    dd.innerHTML = L.map((x,k) => `<button type="button" class="cb-opt${k === hi ? ' hi' : ''}" data-pk="${x.id}"><span>${esc(x.name)}</span><small class="num">${esc(ingLbl(x))}</small></button>`).join('')
+      + `<button type="button" class="cb-opt cb-new${hi === L.length ? ' hi' : ''}" data-new="1">${icon.plus}<span>New ingredient${q ? `: ${esc(ings[n].name.trim())}` : ''}</span></button>`;
+    dd._list = L;
+  };
+  // define a new ingredient right here (what the package says)
+  const newForm = n => {
+    ddClose(); const rowEl = box.querySelector(`[data-i="${n}"]`); if (!rowEl) return; let unit = 'g';
+    const fm = document.createElement('div'); fm.className = 'ing-new';
+    fm.innerHTML = `<div class="ing-new-t">New ingredient <span class="muted">· what the package says</span></div>
+      <div class="ing-new-g"><label class="field"><span>Name</span><input class="inp" data-n="name" value="${esc(String(ings[n].name || '').trim())}"></label>
+      <label class="field"><span class="lbl-row">Serving size<span class="unit-tg">${['g','ml','ct'].map(u => `<button type="button" data-u="${u}" class="${u === unit ? 'on' : ''}">${u}</button>`).join('')}</span></span><input class="inp num" data-n="amt" type="number" inputmode="decimal" step="any" min="0"></label>
+      <label class="field"><span>Calories</span><input class="inp num" data-n="cal" type="number" inputmode="decimal" step="any" min="0"></label></div>
+      <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" data-n="p" type="number" inputmode="decimal" step="any" min="0"></label><label class="field"><span>Carbs g</span><input class="inp num" data-n="c" type="number" inputmode="decimal" step="any" min="0"></label><label class="field"><span>Fat g</span><input class="inp num" data-n="f" type="number" inputmode="decimal" step="any" min="0"></label></div>
+      <div class="mx-acts"><button type="button" class="btn ghost" data-n="cancel">Cancel</button><button type="button" class="btn" data-n="save">Save ingredient</button></div>`;
+    rowEl.after(fm); const v = k => fm.querySelector(`[data-n=${k}]`);
+    (v('name').value ? v('amt') : v('name')).focus();
+    fm.querySelector('.unit-tg').onclick = e => { const b = e.target.closest('[data-u]'); if (!b) return; unit = b.dataset.u; fm.querySelectorAll('.unit-tg button').forEach(x => x.classList.toggle('on', x === b)) };
+    fm.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); v('save').click() } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); v('cancel').click() } });
+    v('cancel').onclick = () => { fm.remove(); box.querySelector(`[data-i="${n}"] .in-name`)?.focus() };
+    v('save').onclick = () => {
+      const item = {id: uid(), name: v('name').value.trim(), amt: +v('amt').value, unit, cal: +v('cal').value || 0, p: +v('p').value || 0, c: +v('c').value || 0, f: +v('f').value || 0, uses: 0};
+      if (!item.name) { toast('Give it a name'); v('name').focus(); return }
+      if (!(item.amt > 0)) { toast('Enter the serving size from the package'); v('amt').focus(); return }
+      if (!v('cal').value) { toast('Enter the calories for that serving'); v('cal').focus(); return }
+      S.ingredients = (S.ingredients || []).concat(item); save(); fm.remove(); toast(`Saved ${item.name} to Ingredients`);
+      ings[n].amt = ''; link(n, ings[n], ingAsFood(item)) };
+  };
+  box.addEventListener('focusin', e => { if (e.target.dataset.k === 'name') { const n = +e.target.closest('[data-i]').dataset.i; box.querySelectorAll('.ing-new').forEach(x => x.remove()); ddOpen(n) } });
+  box.addEventListener('focusout', e => { if (e.target.dataset.k === 'name') setTimeout(() => { if (!box.contains(document.activeElement) || !document.activeElement.closest('.cb')) { if (!(dd && dd.matches(':hover'))) ddClose() } }, 150) });
+  box.addEventListener('mousedown', e => { if (e.target.closest('.cb-dd')) e.preventDefault() }); // keep focus in the box while picking
+  box.addEventListener('click', e => {
+    const o = e.target.closest('.cb-opt');
+    if (o) { const n = ddRow, i = ings[n]; if (o.dataset.new) return newForm(n); const x = S.ingredients.find(y => y.id === o.dataset.pk); if (x) link(n, i, ingAsFood(x)); return }
+    if (e.target.closest('.cb-chev')) { const inp = e.target.closest('.cb').querySelector('input'); inp.focus(); return }
+    const b = e.target.closest('[data-rm]'); if (!b) return; ddClose(); ings.splice(+b.dataset.rm, 1); draw() });
+  box.addEventListener('input', e => { const row = e.target.closest('[data-i]'); if (!row) return; const n = +row.dataset.i, i = ings[n], k = e.target.dataset.k; if (!k) return; i[k] = e.target.value;
+    if (k === 'name') { if (i.food) { i.food = null; i.cal = ''; i.p = i.c = i.f = ''; i.amt = ''; row.classList.remove('linked'); row.querySelector('.amt-box').innerHTML = ''; row.querySelector('.kc').textContent = '' } hi = 0; ddOpen(n); totals(); return }
     const f = foodOf(i);
-    if (f && k === 'amt') { const v = ingScale(f, i.amt); if (v) { Object.assign(i, v); ['cal','p','c','f'].forEach(x => { const el = row.querySelector(`[data-k=${x}]`); if (el) el.value = v[x] || '' }) } }
-    else if (f && ['cal','p','c','f'].includes(k)) { i.food = null; row.classList.remove('linked') } // typed your own numbers: stop scaling
-    else if (k === 'name') { const m = ingPool().find(x => x.name.toLowerCase() === i.name.trim().toLowerCase());
-      if (m && m.id !== i.food && (!e.inputType || e.inputType === 'insertReplacementText')) { link(+row.dataset.i, i, m); return } // picked from the list
-      if (!m && i.food) { i.food = null; row.classList.remove('linked') } }
+    if (f && k === 'amt') { const v = ingScale(f, i.amt) || {cal: 0, p: 0, c: 0, f: 0}; Object.assign(i, v); row.querySelector('.kc').textContent = fmt(v.cal) }
     totals() });
-  box.addEventListener('change', e => { if (e.target.dataset.k !== 'name') return; const row = e.target.closest('[data-i]'), i = ings[+row.dataset.i], m = ingPool().find(x => x.name.toLowerCase() === i.name.trim().toLowerCase()); if (m && m.id !== i.food) link(+row.dataset.i, i, m) });
-  box.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; ings.splice(+b.dataset.rm, 1); if (!ings.length) ings.push(blank()); draw() });
-  $('#addIng').onclick = () => { ings.push(blank()); draw(); box.lastElementChild.querySelector('input').focus() };
-  // visible picker: your Ingredients first, then My foods
-  const drawPL = () => { const q = $('#ingPQ').value.trim().toLowerCase(), igs = (S.ingredients || []).map(x => ({x, f: ingAsFood(x), tag: ingLbl(x)})), fds = S.foods.map(f => ({f, tag: 'My foods'}));
-    const L = igs.concat(fds).filter(o => !q || o.f.name.toLowerCase().includes(q));
-    $('#ingPL').innerHTML = L.length ? L.map((o,i) => `<li data-pk="${o.f.id}" style="animation-delay:${Math.min(i*20,200)}ms"><div class="nm"><div>${esc(o.f.name)}</div><small class="num">${esc(o.tag)}</small></div><span class="add sm">${icon.plus}</span></li>`).join('')
-      : `<li class="empty" style="cursor:default;background:none">${(S.ingredients || []).length || S.foods.length ? 'No matches' : 'No ingredients yet. Add them on the Ingredients page.'}</li>` };
-  $('#pickIng').onclick = () => { const pop = $('#ingPop'); pop.hidden = !pop.hidden; if (!pop.hidden) { $('#ingPQ').value = ''; drawPL(); $('#ingPQ').focus() } };
-  $('#ingPQ').addEventListener('input', drawPL);
-  $('#ingPL').onclick = e => { const li = e.target.closest('[data-pk]'); if (!li) return; const f = ingPool().find(x => x.id === li.dataset.pk); if (!f) return;
-    let n = ings.findIndex(i => !String(i.name).trim() && !+i.cal); if (n < 0) { ings.push(blank()); n = ings.length - 1 }
-    ings[n].amt = ''; $('#ingPop').hidden = true; link(n, ings[n], f) };
+  box.addEventListener('keydown', e => {
+    if (e.target.dataset.k === 'name' && dd) { const L = dd._list || [], n = ddRow;
+      if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(hi + 1, L.length); ddOpen(n) }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(hi - 1, 0); ddOpen(n) }
+      else if (e.key === 'Enter') { e.preventDefault(); if (hi < L.length) link(n, ings[n], ingAsFood(L[hi])); else newForm(n) }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ddClose() } }
+    else if (e.target.dataset.k === 'amt' && e.key === 'Enter') { e.preventDefault(); const nx = box.querySelector(`[data-i="${ings.findIndex(isBlank)}"] .in-name`); if (nx) nx.focus() } });
   $('#rS').value = r.servings || (logM ? 1 : 4); if ($('#rW') && r.weight) $('#rW').value = r.weight; totals();
   $('#rS').addEventListener('input', totals); if ($('#rW')) $('#rW').addEventListener('input', totals);
   $('#rForm').onsubmit = e => {
     e.preventDefault();
+    const loose = ings.find(i => String(i.name).trim() && !i.food && !(+i.cal > 0));
+    if (loose) { toast(`Pick ${loose.name.trim()} from the list, or add it as a new ingredient`); const el = box.querySelector(`[data-i="${ings.indexOf(loose)}"] .in-name`); if (el) el.focus(); return }
     const clean = ings.filter(i => String(i.name).trim() || +i.cal).map(i => ({name: String(i.name).trim(), amt: String(i.amt || '').trim(), cal: +i.cal || 0, p: +i.p || 0, c: +i.c || 0, f: +i.f || 0, ...(i.food ? {food: i.food} : {})}));
     const item = {id: r.id || uid(), name: $('#rN').value.trim(), servings: +$('#rS').value || 1, ingredients: clean, notes: $('#rNotes') ? $('#rNotes').value.trim() : (r.notes || ''), uses: r.uses || 0, created: r.created || Date.now()};
     if (wv() > 0) item.weight = wv(); else if (logM && r.weight) item.weight = r.weight;
