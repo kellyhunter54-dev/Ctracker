@@ -494,6 +494,7 @@ details.more[open] summary::before{content:"− "}
 .ing-new input[type=number]{-moz-appearance:textfield;appearance:textfield}.ing-new input::-webkit-inner-spin-button,.ing-new input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 @media (max-width:640px){.ingr{grid-template-columns:minmax(0,1fr) 110px 32px;row-gap:6px}.ingr .cb{grid-column:1/3}.ingr .rm{grid-column:3;grid-row:1}.ingr .amt-box{grid-row:2;grid-column:2}.ingr .kc{grid-row:2;grid-column:1;text-align:left}.ingr.ing-labels{display:none}.ing-new-g{grid-template-columns:1fr 1fr}.ing-new-g .field:first-child{grid-column:1/3}}
 .ing-adds{display:flex;gap:8px;flex-wrap:wrap}
+.rhead.one{grid-template-columns:1fr}
 .pill.acc{background:var(--acc2);color:var(--acc)}
 .ing-pop{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);animation:viewIn .25s var(--ease)}
 .ing-pop .pick{max-height:260px}
@@ -1226,7 +1227,7 @@ function foodSheet(en) {
     <label class="field"><span>Meal name</span><input class="inp" id="mxN"></label>
     <div class="mx-head"><span>How much did you use?</span></div>
     <div id="mxList"></div>
-    <label class="chk"><input type="checkbox" id="mxKeep"> Save as a recipe</label>
+    <label class="chk"><input type="checkbox" id="mxKeep"> Save to My foods</label>
     <div class="preview"><span>Total <small class="left-today" id="mxLeft"></small></span><b class="num" id="mxTot">0 kcal</b></div>
     <div class="mx-acts"><button type="button" class="btn ghost" id="mxBack">Back</button><button type="button" class="btn" id="mxAdd">Add to log</button></div>
   </div>
@@ -1242,7 +1243,7 @@ function foodSheet(en) {
       <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" id="fP" type="number" inputmode="decimal" step="any" min="0" value="${per('p')}"></label><label class="field"><span>Carbs g</span><input class="inp num" id="fC" type="number" inputmode="decimal" step="any" min="0" value="${per('c')}"></label><label class="field"><span>Fat g</span><input class="inp num" id="fF" type="number" inputmode="decimal" step="any" min="0" value="${per('f')}"></label></div>
     </details>
     ${editing ? '' : `<label class="chk"><input type="checkbox" id="fSave"> Save to My foods</label>`}
-    <button type="button" class="build-btn" id="fBuild">${BUILD_IC}${editing && S.recipes.some(x => x.id === en.recipe) ? 'Edit ingredients' : 'Build from ingredients'}</button>
+    <button type="button" class="build-btn" id="fBuild">${BUILD_IC}${editing && (S.recipes.some(x => x.id === en.recipe) || (S.foods.find(x => x.id === en.food) || {}).ingredients) ? 'Edit ingredients' : 'Build from ingredients'}</button>
     <div class="preview"><span>Total <small class="left-today" id="fLeft"></small></span><b class="num" id="fTot">0 kcal</b></div>
     <button class="btn" type="submit">${editing ? 'Save changes' : 'Add to log'}</button>
     ${editing ? `<button class="btn danger" type="button" id="fDel" style="margin-top:6px">Delete entry</button>` : ''}
@@ -1253,7 +1254,7 @@ function foodSheet(en) {
     const rc = S.recipes.find(x => x.id === en.recipe); if (rc) return recipeSheet(rc);
     const sf = S.foods.find(x => x.id === en.food) || S.foods.find(x => x.name.toLowerCase() === en.name.toLowerCase());
     const past = sf ? linkedEntries('food', sf) : linkedEntries('food', {id: '-', name: en.name});
-    recipeSheet({name: en.name, servings: 1, weight: sf && sf.basis === '100g' ? sf.gSize : en.gs || undefined}, null, {food: sf || null, past});
+    recipeSheet({name: en.name, servings: 1, ingredients: sf && sf.ingredients}, null, {food: sf || null, past});
   };
   $('#fMeal').onclick = e => { const b = e.target.closest('button'); if (!b) return; meal = b.dataset.m; $$('#fMeal button').forEach(x => x.classList.toggle('on', x === b)); hint() };
   const hint = () => {};
@@ -1392,12 +1393,14 @@ function foodSheet(en) {
     const en2 = {id: uid(), name, cal: Math.round(tot('cal')), p: +tot('p').toFixed(1), c: +tot('c').toFixed(1), f: +tot('f').toFixed(1), servings: 1, per: {cal: tot('cal'), p: tot('p'), c: tot('c'), f: tot('f')}, meal, t: Date.now(),
       mix: parts.map(q => ({id: q.x.id, name: q.x.name, used: used[q.x.id], unit: q.x.unit}))};
     if ($('#mxKeep').checked) {
-      const rc = {id: uid(), name, servings: 1, ingredients: parts.map(q => ({name: q.x.name, amt: `${+used[q.x.id]} ${q.x.unit}`, cal: Math.round(q.v.cal), p: +q.v.p.toFixed(1), c: +q.v.c.toFixed(1), f: +q.v.f.toFixed(1), food: q.x.id})), notes: '', uses: 1, created: Date.now()};
-      const same = S.recipes.find(x => x.name.toLowerCase() === name.toLowerCase()); if (same) rc.id = same.id, rc.uses = (same.uses || 0) + 1, rc.created = same.created, rc.notes = same.notes || '';
-      S.recipes = S.recipes.filter(x => x.id !== rc.id).concat(rc); en2.recipe = rc.id }
+      const ingsOut = parts.map(q => ({name: q.x.name, amt: `${+used[q.x.id]}`, cal: Math.round(q.v.cal), p: +q.v.p.toFixed(1), c: +q.v.c.toFixed(1), f: +q.v.f.toFixed(1), food: q.x.id}));
+      const same = S.foods.find(x => x.name.toLowerCase() === name.toLowerCase());
+      const fd = {...(same || {}), id: same ? same.id : uid(), name, basis: 'serving', cal: tot('cal'), p: tot('p'), c: tot('c'), f: tot('f'), ingredients: ingsOut, uses: ((same && same.uses) || 0) + 1};
+      delete fd.gSize; delete fd.qty; delete fd.unit;
+      S.foods = S.foods.filter(x => x.id !== fd.id).concat(fd); en2.food = fd.id }
     rows.forEach(x => { x.lastUsed = used[x.id]; x.uses = (x.uses || 0) + 1 });
     d.entries.push(en2); save(); closeSheet(); renderToday();
-    toast(`Added ${name}${en2.recipe ? ', saved to Recipes' : ''}`, () => { S = old; save(); route() });
+    toast(`Added ${name}${en2.food ? ', saved to My foods' : ''}`, () => { S = old; save(); route() });
   };
   if (en._tab) setTimeout(() => setSrc(en._tab), 0);
   if (editing) $('#fSrc').hidden = true;
@@ -2108,7 +2111,7 @@ function savedFoodSheet(f) {
     <div class="grid2" style="align-items:end"><label class="field" id="sfPc"><span id="sfLQ" class="lbl-row">Serving size<span class="unit-tg" id="sfUnit"><button type="button" data-u="100g">g</button><button type="button" data-u="pc">ct</button></span></span><input class="inp num" id="sfQ" type="number" inputmode="decimal" step="any" min="0.1" value="${f.basis === '100g' ? +(+(f.gSize || 100)).toFixed(1) : f.qty || ''}"></label>
     <label class="field"><span>Calories per serving</span><input class="inp num" id="sfC" type="number" inputmode="decimal" step="any" min="0" required value="${sfv(f.cal)}"></label></div>
     <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" id="sfP" type="number" step="any" min="0" value="${sfv(f.p)}"></label><label class="field"><span>Carbs g</span><input class="inp num" id="sfCa" type="number" step="any" min="0" value="${sfv(f.c)}"></label><label class="field"><span>Fat g</span><input class="inp num" id="sfF" type="number" step="any" min="0" value="${sfv(f.f)}"></label></div>
-    ${editing ? `<button type="button" class="build-btn" id="sfBuild">${BUILD_IC}Build from ingredients</button>` : ''}
+    ${editing ? `<button type="button" class="build-btn" id="sfBuild">${BUILD_IC}${f.ingredients && f.ingredients.length ? `Edit ingredients (${f.ingredients.length})` : 'Build from ingredients'}</button>` : ''}
     ${editing ? syncBox(linkedEntries('food', f).length) : ''}
     <button class="btn" type="submit">Save</button>${editing ? '<button class="btn danger" type="button" id="sfDel" style="margin-top:6px">Delete</button>' : ''}</form>`);
   let basis = f.basis === '100g' ? '100g' : f.qty > 0 ? 'pc' : 'serving';
@@ -2116,7 +2119,7 @@ function savedFoodSheet(f) {
   $('#sfB').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v === 'amt' ? '100g' : 'serving'; if ((v === 'serving') === (basis === 'serving')) return; setB(v, true); if (v !== 'serving') $('#sfQ').focus() };
   $('#sfUnit').onclick = e => { e.preventDefault(); const b = e.target.closest('[data-u]'); if (b && b.dataset.u !== basis) setB(b.dataset.u) };
   setB(basis);
-  if ($('#sfBuild')) $('#sfBuild').onclick = () => recipeSheet({name: f.name, servings: 1, weight: f.basis === '100g' ? f.gSize : undefined}, null, {food: f, past: linkedEntries('food', f)});
+  if ($('#sfBuild')) $('#sfBuild').onclick = () => recipeSheet({name: f.name, servings: 1, ingredients: f.ingredients}, null, {food: f, past: linkedEntries('food', f)});
   $('#sfForm').onsubmit = e => { e.preventDefault();
     const old = structuredClone(S), past = editing ? linkedEntries('food', f) : [];
     const q = +$('#sfQ').value;
@@ -2167,28 +2170,29 @@ const ingDefault = f => f.basis === '100g' ? `${fmt(f.lastG || f.gSize || 100)} 
 const ingScale = (f, amt) => { const a = parseFloat(String(amt).replace(',', '.')); if (!(a > 0)) return null; const k = f.basis === '100g' ? a / 100 : f.qty > 0 ? a / f.qty : a;
   return {cal: Math.round(f.cal * k), p: +((f.p || 0) * k).toFixed(1), c: +((f.c || 0) * k).toFixed(1), f: +((f.f || 0) * k).toFixed(1)} };
 // logMeal: opened from Add food ("Build from ingredients"), logs the meal and can save it as a recipe
-// conv: turning a saved food / logged food into a recipe ({food, past}): past entries move over to the recipe
+// conv: ingredients for one of My foods ({food, past}): the food stays in My foods, its calories come from the ingredients,
+// and past entries can be updated. Recipes are for bigger dishes with instructions.
 function recipeSheet(r, logMeal, conv) {
   const editing = !!r.id, blank = () => ({name:'', amt:'', cal:'', p:'', c:'', f:''}), logM = !!logMeal;
   let meal = logMeal || mealFor();
   const ings = (r.ingredients || []).map(i => ({...i}));
   if (!ings.length) ings.push(blank());
-  openSheet(`<h3>${logM ? 'Build a meal' : conv ? 'Build from ingredients' : editing ? 'Edit recipe' : 'New recipe'}</h3>
-  ${conv ? `<p class="muted" style="margin:-4px 0 14px;font-size:13px">${esc(r.name || 'This food')} becomes a recipe made from these ingredients${conv.food ? ', replacing the saved food' : ''}.</p>` : ''}
+  openSheet(`<h3>${logM ? 'Build a meal' : conv ? 'Ingredients' : editing ? 'Edit recipe' : 'New recipe'}</h3>
+  ${conv ? `<p class="muted" style="margin:-4px 0 14px;font-size:13px">One serving of ${esc(r.name || 'this food')}. It stays in My foods and its calories come from these ingredients.</p>` : ''}
   ${logM ? `<div class="seg" id="rMeal" style="margin-bottom:14px">${MEALS.map(([m,l]) => `<button type="button" data-m="${m}" class="${m === meal ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
   <form id="rForm" autocomplete="off">
-    <div class="rhead"><label class="field"><span>${logM ? 'Meal name' : 'Recipe name'}</span><input class="inp" id="rN" required value="${esc(r.name || '')}" autofocus></label>
-    <label class="field"><span>Makes (servings)</span><input class="inp num" id="rS" type="number" inputmode="decimal" min="0.1" step="any" required value="${esc(r.servings || (logM ? 1 : 4))}"></label></div>
-    ${logM ? '' : `<label class="field"><span>Cooked weight of the whole dish (g), optional</span><input class="inp num" id="rW" type="number" inputmode="decimal" min="1" step="any" value="${esc(r.weight || '')}"></label>`}
+    <div class="rhead${conv ? ' one' : ''}"><label class="field"><span>${logM ? 'Meal name' : conv ? 'Food name' : 'Recipe name'}</span><input class="inp" id="rN" required value="${esc(r.name || '')}" autofocus></label>
+    <label class="field"${conv ? ' hidden' : ''}><span>Makes (servings)</span><input class="inp num" id="rS" type="number" inputmode="decimal" min="0.1" step="any" required value="${esc(r.servings || (logM ? 1 : 4))}"></label></div>
+    ${logM || conv ? '' : `<label class="field"><span>Cooked weight of the whole dish (g), optional</span><input class="inp num" id="rW" type="number" inputmode="decimal" min="1" step="any" value="${esc(r.weight || '')}"></label>`}
     <div class="ing-head"><span>Ingredients</span><span class="muted">pick an ingredient, then type how much you used</span></div>
     <div class="ingr ing-labels"><span>Ingredient</span><span>Amount</span><span>kcal</span><span></span></div>
     <div id="ings"></div>
     ${logM ? `<label class="field" style="margin-top:16px;max-width:220px"><span>Servings you ate</span><input class="inp num" id="rAte" type="number" inputmode="decimal" min="0.1" step="any" value="1"></label>
-    <label class="chk"><input type="checkbox" id="rKeep" checked> Save as a recipe</label>` : `<label class="field" style="margin-top:16px"><span>Notes or instructions</span><textarea class="inp ta" id="rNotes" rows="4">${esc(r.notes || '')}</textarea></label>`}
-    <div class="preview"><span>Whole ${logM ? 'meal' : 'recipe'} <b class="num" id="rTot" style="font-size:16px">0</b> kcal</span><span>${logM ? 'You ate' : 'Per serving'} <b class="num" id="rPer">0</b></span></div>
+    <label class="chk"><input type="checkbox" id="rKeep" checked> Save to My foods</label>` : conv ? '' : `<label class="field" style="margin-top:16px"><span>Notes or instructions</span><textarea class="inp ta" id="rNotes" rows="4">${esc(r.notes || '')}</textarea></label>`}
+    ${conv ? `<div class="preview"><span>One serving</span><b class="num"><span id="rTot">0</span> kcal</b><span hidden id="rPer"></span></div>` : `<div class="preview"><span>Whole ${logM ? 'meal' : 'recipe'} <b class="num" id="rTot" style="font-size:16px">0</b> kcal</span><span>${logM ? 'You ate' : 'Per serving'} <b class="num" id="rPer">0</b></span></div>`}
     ${editing ? syncBox(linkedEntries('recipe', r).length) : conv ? syncBox(conv.past.length) : ''}
-    <button class="btn" type="submit">${logM ? 'Add to log' : editing ? 'Save changes' : 'Save recipe'}</button>
-    ${editing ? `<button class="btn danger" type="button" id="rDel" style="margin-top:6px">Delete recipe</button>` : ''}
+    <button class="btn" type="submit">${logM ? 'Add to log' : conv ? 'Save' : editing ? 'Save changes' : 'Save recipe'}</button>
+    ${editing && !conv ? `<button class="btn ghost" type="button" id="rToFood" style="margin-top:6px">Move to My foods</button><button class="btn danger" type="button" id="rDel" style="margin-top:6px">Delete recipe</button>` : ''}
   </form>`, 'wide');
   const box = $('#ings');
   const wv = () => $('#rW') ? +$('#rW').value : 0, ate = () => $('#rAte') ? (+$('#rAte').value || 1) : 1;
@@ -2286,17 +2290,33 @@ function recipeSheet(r, logMeal, conv) {
       toast(`Added ${item.name}${keep ? ', saved to Recipes' : ''}`, () => { const dd = ensureDay(key(cur)); dd.entries = dd.entries.filter(x => x.id !== en.id); if (keep) S.recipes = S.recipes.filter(x => x.id !== item.id); save(); renderToday() });
       return;
     }
-    if (conv && !clean.length) { toast('Add at least one ingredient'); return }
-    const old = structuredClone(S), past = editing ? linkedEntries('recipe', r) : conv ? conv.past : [];
-    if (conv) { const same = S.recipes.find(x => x.name.toLowerCase() === item.name.toLowerCase()); if (same) item.id = same.id, item.uses = same.uses || 0, item.created = same.created;
-      S.recipes = S.recipes.filter(x => x.id !== item.id).concat(item); if (conv.food) S.foods = S.foods.filter(x => x.id !== conv.food.id) }
-    else if (editing) S.recipes = S.recipes.map(x => x.id === r.id ? item : x); else S.recipes.push(item);
+    if (conv) { if (!clean.length) { toast('Add at least one ingredient'); return }
+      const old = structuredClone(S), {t} = rTotals({ingredients: clean, servings: 1}), base = conv.food || S.foods.find(x => x.name.toLowerCase() === item.name.toLowerCase());
+      const fd = base ? {...base} : {id: uid(), name: item.name, basis: 'serving', uses: 0};
+      const k = fd.basis === '100g' ? 100 / (+fd.gSize || 100) : 1; // grams foods are stored per 100 g
+      Object.assign(fd, {name: item.name, ingredients: clean, cal: t.cal * k, p: t.p * k, c: t.c * k, f: t.f * k});
+      S.foods = base ? S.foods.map(x => x.id === base.id ? fd : x) : S.foods.concat(fd);
+      const past = conv.past || [], sync = $('#syncPast') && $('#syncPast').checked && past.length;
+      if (sync) applyPer(past, 'food', fd.id, fd.name, fd.basis === '100g' ? null : fd, fd.basis === '100g' ? fd : null);
+      past.forEach(e => { e.food = fd.id; delete e.recipe });
+      save(); closeSheet(); route();
+      toast(`${fd.name} saved in My foods${sync ? `, ${past.length} past entr${past.length === 1 ? 'y' : 'ies'} updated` : ''}`, () => { S = old; save(); route() });
+      return }
+    const old = structuredClone(S), past = editing ? linkedEntries('recipe', r) : [];
+    if (editing) S.recipes = S.recipes.map(x => x.id === r.id ? item : x); else S.recipes.push(item);
     const sync = $('#syncPast') && $('#syncPast').checked && past.length;
     if (sync) applyPer(past, 'recipe', item.id, item.name, rTotals(item).per, recipe100(item));
-    if (conv) past.forEach(e => { delete e.food; e.recipe = item.id });
     save(); closeSheet(); route();
     const n = past.length, pe = `${n} past entr${n === 1 ? 'y' : 'ies'}`;
-    toast(conv ? `Saved as a recipe${sync ? `, ${pe} updated` : ''}` : sync ? `Recipe updated, plus ${pe}` : editing ? 'Recipe updated' : 'Recipe saved', editing || conv ? () => { S = old; save(); route() } : null);
+    toast(sync ? `Recipe updated, plus ${pe}` : editing ? 'Recipe updated' : 'Recipe saved', editing ? () => { S = old; save(); route() } : null);
+  };
+  // a recipe that is really one of your everyday foods: move it (with its ingredients) to My foods
+  if (editing && !conv) $('#rToFood').onclick = () => {
+    const old = structuredClone(S), cur0 = S.recipes.find(x => x.id === r.id) || r, {per} = rTotals(cur0), w = +cur0.weight > 0 ? cur0.weight / (+cur0.servings || 1) : 0;
+    const fd = {id: uid(), name: cur0.name, ingredients: (cur0.ingredients || []).map(i => ({...i})), uses: cur0.uses || 0, ...(w ? {basis: '100g', gSize: +w.toFixed(1), cal: per.cal * 100 / w, p: per.p * 100 / w, c: per.c * 100 / w, f: per.f * 100 / w} : {basis: 'serving', cal: per.cal, p: per.p, c: per.c, f: per.f})};
+    const past = linkedEntries('recipe', cur0); past.forEach(e => { e.food = fd.id; delete e.recipe });
+    S.foods = S.foods.filter(x => x.name.toLowerCase() !== fd.name.toLowerCase()).concat(fd); S.recipes = S.recipes.filter(x => x.id !== r.id);
+    save(); closeSheet(); route(); toast(`Moved ${fd.name} to My foods`, () => { S = old; save(); route() });
   };
   if (editing) $('#rDel').onclick = () => { const idx = S.recipes.findIndex(x => x.id === r.id), [rm] = S.recipes.splice(idx, 1); save(); closeSheet(); renderRecipes(); toast(`Deleted ${rm.name}`, () => { S.recipes.splice(idx, 0, rm); save(); renderRecipes() }) };
 }
