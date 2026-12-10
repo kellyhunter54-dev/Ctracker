@@ -368,6 +368,18 @@ details.more[open] summary::before{content:"− "}
 .pick li.sel .ck{background:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc);animation:ckPop .3s var(--spring)}
 .pick li.sel .ck path{stroke-dashoffset:0}
 @keyframes ckPop{40%{transform:scale(.85)}100%{transform:scale(1)}}
+.ing-top{display:flex;gap:8px;align-items:center;margin:0 0 10px;flex:none}.ing-top .search{flex:1}.ing-top .pill{flex:none}
+#fIng:not([hidden]){display:flex;flex-direction:column}
+.ing-pkg{font-size:13px;margin:2px 0 8px}
+.mx-head{font-size:14px;font-weight:600;margin:4px 0 8px}
+.mx{display:grid;grid-template-columns:minmax(0,1fr) 130px 64px 32px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);animation:itemIn .35s var(--ease) both}
+.mx .nm small{color:var(--mute);font-size:12px}
+.mx-used{position:relative;display:block}.mx-used .inp{height:42px;padding:0 34px 0 12px;text-align:right}.mx-used em{position:absolute;right:12px;top:0;height:42px;display:flex;align-items:center;font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
+.mx-used input{-moz-appearance:textfield;appearance:textfield}.mx-used input::-webkit-inner-spin-button,.mx-used input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.mx-k{text-align:right;font-weight:600}.mx-k:not(:empty)::after{content:" kcal";font-size:11px;color:var(--mute);font-weight:500}
+.mx .rm{width:32px;height:42px;color:var(--faint)}.mx .rm:hover{color:var(--over)}.mx .rm svg{width:16px;height:16px}
+.mx-acts{display:flex;gap:8px}.mx-acts .btn{margin:0}.mx-acts #mxAdd{flex:1}.mx-acts .ghost{flex:none;width:auto;padding:0 18px}
+@media (max-width:520px){.mx{grid-template-columns:minmax(0,1fr) 104px 30px;row-gap:4px}.mx .nm{grid-column:1/4}.mx-k{grid-row:2;grid-column:1;text-align:left}.mx-used{grid-row:2;grid-column:2}.mx .rm{grid-row:2;grid-column:3}}
 .pick-bar{flex:none;display:flex;gap:8px;max-height:0;overflow:hidden;opacity:0;transform:translateY(8px);transition:max-height .3s var(--ease),opacity .25s,transform .3s var(--ease),padding .3s}
 .pick-bar.on{max-height:70px;opacity:1;transform:none;padding-top:12px}
 .pick-bar .btn{margin:0}.pick-bar #pickAdd{flex:1}.pick-bar .ghost{flex:none;width:auto;padding:0 16px}
@@ -713,6 +725,13 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
     <div class="card" style="padding-top:8px;padding-bottom:8px"><ul class="items" id="foodList" style="margin:0"></ul></div>
   </section>
 
+  <!-- INGREDIENTS -->
+  <section class="view" id="v-ingredients">
+    <header class="top"><h1>Ingredients<span class="sub">What's on the package, for meals you put together</span></h1><button class="pill" id="newIng">+ New</button></header>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="inp" id="ingQ" autocomplete="off" aria-label="Search ingredients"></div>
+    <div class="card" style="padding-top:8px;padding-bottom:8px"><ul class="items" id="ingList" style="margin:0"></ul></div>
+  </section>
+
   <!-- RECIPES -->
   <section class="view" id="v-recipes">
     <header class="top"><h1>Recipes<span class="sub">Dishes you make, with per-serving calories</span></h1><button class="pill" id="newRecipe">+ New recipe</button></header>
@@ -868,10 +887,11 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
   <a href="#calendar" data-v="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</a>
   <a href="#me" data-v="me" class="desk-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>My stats</a>
   <a href="#foods" data-v="foods"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Foods</a>
+  <a href="#ingredients" data-v="ingredients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5Z"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/></svg>Ingredients</a>
   <a href="#recipes" data-v="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13M9 8h6M9 11h4"/></svg>Recipes</a>
   <a href="#goals" data-v="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Goals</a>
   <a href="#preferences" data-v="preferences" class="desk-only nav-set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</a>
-  <div class="keys desk-only"><div><kbd>A</kbd> Add food</div><div><kbd>E</kbd> Add exercise</div><div><kbd>←</kbd><kbd>→</kbd> Change day</div><div><kbd>T</kbd> Today</div><div><kbd>1</kbd>-<kbd>8</kbd> Switch page</div></div>
+  <div class="keys desk-only"><div><kbd>A</kbd> Add food</div><div><kbd>E</kbd> Add exercise</div><div><kbd>←</kbd><kbd>→</kbd> Change day</div><div><kbd>T</kbd> Today</div><div><kbd>1</kbd>-<kbd>9</kbd> Switch page</div></div>
 </nav></div>
 
 <div class="scrim nav-scrim" id="navScrim"></div>
@@ -886,7 +906,7 @@ const KEY = 'ctracker.v1';
 const MEALS = [['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snack','Snacks']];
 const DEF = {wv:2,exNet:1,settings:{goal:2000,protein:130,carbs:200,fat:65,waterGoal:1893,cup:237,cupKind:'glass',unit:'kg',theme:'system',goalWeight:null,bands:[100,600,1000],profile:{},ring:'grow',split:{breakfast:25,lunch:30,dinner:35,snack:10}},days:{},foods:[],recipes:[]};
 let S;
-const load = () => { try { S = JSON.parse(localStorage.getItem(KEY)) || null } catch(e) { S = null } S = S ? migrate(S) : structuredClone(DEF); S.settings = {...DEF.settings, ...S.settings}; S.days = S.days || {}; S.foods = S.foods || []; S.recipes = S.recipes || []; };
+const load = () => { try { S = JSON.parse(localStorage.getItem(KEY)) || null } catch(e) { S = null } S = S ? migrate(S) : structuredClone(DEF); S.settings = {...DEF.settings, ...S.settings}; S.days = S.days || {}; S.foods = S.foods || []; S.recipes = S.recipes || []; S.ingredients = S.ingredients || []; };
 // water used to be counted in 8 oz glasses; it is now stored in ml
 const migrate = d => { if (!d || d.wv >= 2) return d; Object.values(d.days || {}).forEach(x => { if (x.water) x.water = Math.round(x.water * 237) }); d.settings = d.settings || {}; if (d.settings.water && !d.settings.waterGoal) d.settings.waterGoal = Math.round(d.settings.water * 237); delete d.settings.water; d.wv = 2; return d };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch(e) {} };
@@ -1018,7 +1038,7 @@ $('#setTabs').onclick = e => { const b = e.target.closest('button'); if (b && b.
 
 /* ---------- routing ---------- */
 let cur = today();
-const VIEWS = ['diary','stats','calendar','me','foods','recipes','goals','preferences'];
+const VIEWS = ['diary','stats','calendar','me','foods','ingredients','recipes','goals','preferences'];
 const route = () => {
   if (location.hash === '#diary-add') { history.replaceState(null, '', '#diary'); setTimeout(() => foodSheet({meal: mealFor()}), 300) }
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'diary';
@@ -1026,7 +1046,7 @@ const route = () => {
   $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   $$('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   navClose();
-  if (v === 'diary') renderToday(); if (v === 'stats') renderStats(); if (v === 'foods') renderFoods(); if (v === 'goals') renderGoals(); if (v === 'recipes') renderRecipes(); if (v === 'preferences') renderPrefs(); if (v === 'calendar') renderCal(); if (v === 'me') renderMe();
+  if (v === 'diary') renderToday(); if (v === 'stats') renderStats(); if (v === 'foods') renderFoods(); if (v === 'ingredients') renderIngs(); if (v === 'goals') renderGoals(); if (v === 'recipes') renderRecipes(); if (v === 'preferences') renderPrefs(); if (v === 'calendar') renderCal(); if (v === 'me') renderMe();
   scrollTo({top:0});
 };
 addEventListener('hashchange', route);
@@ -1167,11 +1187,24 @@ function foodSheet(en) {
   const per = k => { let v = en.per && en.per[k] != null ? +en.per[k] : (en[k] ? en[k] / div : 0); if (gs0) v = v * gs0 / 100; return v ? +v.toFixed(1) : '' };
   openSheet(`<h3>${editing ? 'Edit food' : 'Add food'}</h3>
   <div class="seg" id="fMeal" style="margin-bottom:14px">${MEALS.map(([m,l]) => `<button type="button" data-m="${m}" class="${m === en.meal ? 'on' : ''}">${l}</button>`).join('')}</div>
-  <div class="src-tabs" id="fSrc"><button type="button" data-s="enter" class="on">Enter</button><button type="button" data-s="foods">My foods</button><button type="button" data-s="recipes">Recipes</button><button type="button" data-s="recent">Recent</button></div>
+  <div class="src-tabs" id="fSrc"><button type="button" data-s="enter" class="on">Enter</button><button type="button" data-s="ings">Ingredients</button><button type="button" data-s="foods">My foods</button><button type="button" data-s="recipes">Recipes</button><button type="button" data-s="recent">Recent</button></div>
   <div id="fBrowse" hidden>
     <div class="search" style="margin:0 0 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="inp" id="fBQ" placeholder="Search" autocomplete="off"></div>
     <ul class="items pick" id="fBList"></ul>
     <div class="pick-bar" id="pickBar"><button type="button" class="btn ghost" id="pickClear">Clear</button><button type="button" class="btn ghost" id="pickEdit">Adjust amount</button><button type="button" class="btn" id="pickAdd">Add</button></div>
+  </div>
+  <div id="fIng" hidden>
+    <div class="ing-top"><div class="search" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="inp" id="fIQ" autocomplete="off" aria-label="Search ingredients"></div><button type="button" class="pill" id="fINew">+ New</button></div>
+    <ul class="items pick" id="fIList"></ul>
+    <div class="pick-bar" id="iBar"><button type="button" class="btn ghost" id="iClear">Clear</button><button type="button" class="btn" id="iNext">Next</button></div>
+  </div>
+  <div id="fMix" hidden>
+    <label class="field"><span>Meal name</span><input class="inp" id="mxN"></label>
+    <div class="mx-head"><span>How much did you use?</span></div>
+    <div id="mxList"></div>
+    <label class="chk"><input type="checkbox" id="mxKeep"> Save as a recipe</label>
+    <div class="preview"><span>Total <small class="left-today" id="mxLeft"></small></span><b class="num" id="mxTot">0 kcal</b></div>
+    <div class="mx-acts"><button type="button" class="btn ghost" id="mxBack">Back</button><button type="button" class="btn" id="mxAdd">Add to log</button></div>
   </div>
   <form id="fForm" autocomplete="off">
     <label class="field"><span>Food</span><input class="inp" id="fName" required value="${esc(en.name || '')}" placeholder="e.g. Greek yogurt" autofocus></label>
@@ -1192,7 +1225,7 @@ function foodSheet(en) {
   </form>`);
   let meal = en.meal || mealFor();
   $('#fBuild').onclick = () => {
-    if (!editing) return recipeSheet({name: $('#fName').value.trim()}, meal);
+    if (!editing) return setSrc('ings');
     const rc = S.recipes.find(x => x.id === en.recipe); if (rc) return recipeSheet(rc);
     const sf = S.foods.find(x => x.id === en.food) || S.foods.find(x => x.name.toLowerCase() === en.name.toLowerCase());
     const past = sf ? linkedEntries('food', sf) : linkedEntries('food', {id: '-', name: en.name});
@@ -1271,8 +1304,10 @@ function foodSheet(en) {
     if (!$('#fForm').hidden) formH = $('#fForm').offsetHeight;
     $('#fBrowse').style.height = formH ? formH + 'px' : '';
     src = v; $$('#fSrc button').forEach(b => b.classList.toggle('on', b.dataset.s === v));
-    $('#fBrowse').hidden = v === 'enter'; $('#fForm').hidden = v !== 'enter';
-    if (v !== 'enter') { $('#fBQ').value = ''; drawB(); if (matchMedia('(pointer:fine)').matches) $('#fBQ').focus() }
+    $('#fIng').style.height = formH ? formH + 'px' : '';
+    $('#fBrowse').hidden = v === 'enter' || v === 'ings'; $('#fForm').hidden = v !== 'enter'; $('#fIng').hidden = v !== 'ings'; $('#fMix').hidden = true;
+    if (v === 'ings') { $('#fIQ').value = ''; drawI(); if (matchMedia('(pointer:fine)').matches) $('#fIQ').focus() }
+    else if (v !== 'enter') { $('#fBQ').value = ''; drawB(); if (matchMedia('(pointer:fine)').matches) $('#fBQ').focus() }
   };
   $('#fSrc').onclick = e => { const b = e.target.closest('[data-s]'); if (b) setSrc(b.dataset.s) };
   $('#fBQ').addEventListener('input', drawB);
@@ -1291,6 +1326,56 @@ function foodSheet(en) {
   };
   $('#fBQ').addEventListener('keydown', e => { if (e.key === 'Enter' && sel.size) { e.preventDefault(); $('#pickAdd').click() } });
   drawBar();
+  // ---- Ingredients tab: tick what you used, then say how much of each
+  const iSel = new Set(en._sel || []);
+  const drawI = () => {
+    const q = $('#fIQ').value.trim().toLowerCase(), all = (S.ingredients || []).slice().sort((a,b) => (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name)), L = all.filter(x => !q || x.name.toLowerCase().includes(q));
+    $('#fIList').innerHTML = L.length ? L.map((x,i) => `<li data-ii="${x.id}" class="${iSel.has(x.id) ? 'sel' : ''}" style="animation-delay:${Math.min(i*25,250)}ms"><i class="ck"><svg viewBox="0 0 24 24"><path pathLength="1" d="M6 12.5l4 4L18 8"/></svg></i><div class="nm"><div>${esc(x.name)}</div><small class="num">${esc(ingLbl(x))}</small></div></li>`).join('')
+      : `<li class="empty" style="cursor:default;background:none">${all.length ? 'No matches' : 'No ingredients yet. Tap + New and enter what the package says.'}</li>`;
+    drawIBar() };
+  const drawIBar = () => { const n = iSel.size; $('#iBar').classList.toggle('on', n > 0); $('#iNext').textContent = n ? `Next · ${n} ingredient${n > 1 ? 's' : ''}` : 'Next'; $('#iClear').hidden = n < 2 };
+  $('#fIList').onclick = e => { const li = e.target.closest('[data-ii]'); if (!li) return; const id = li.dataset.ii; iSel.has(id) ? iSel.delete(id) : iSel.add(id); li.classList.toggle('sel', iSel.has(id)); drawIBar() };
+  $('#fIQ').addEventListener('input', drawI);
+  $('#fIQ').addEventListener('keydown', e => { if (e.key === 'Enter' && iSel.size) { e.preventDefault(); $('#iNext').click() } });
+  $('#iClear').onclick = () => { iSel.clear(); drawI() };
+  $('#fINew').onclick = () => { const keep = [...iSel], m = meal; ingSheet({name: $('#fIQ').value.trim()}, it => foodSheet({meal: m, _tab: 'ings', _sel: keep.concat(it.id)})) };
+  // step 2
+  const used = {};
+  const mixRows = () => [...iSel].map(id => S.ingredients.find(x => x.id === id)).filter(Boolean);
+  const drawMix = () => {
+    $('#mxList').innerHTML = mixRows().map(x => `<div class="mx" data-mx="${x.id}"><div class="nm"><div>${esc(x.name)}</div><small class="num">${esc(ingLbl(x))}</small></div>
+      <label class="mx-used"><input class="inp num" type="number" inputmode="decimal" step="any" min="0" value="${used[x.id] ?? ''}" aria-label="${esc(x.name)} used"><em>${x.unit}</em></label><b class="mx-k num">0</b>
+      <button type="button" class="ibtn rm" data-mxr="${x.id}" aria-label="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('');
+    mixTot() };
+  const mixTot = () => { let t = 0;
+    $$('#mxList .mx').forEach(r => { const x = S.ingredients.find(y => y.id === r.dataset.mx), v = ingFor(x, used[x.id]).cal; t += v; r.querySelector('.mx-k').textContent = used[x.id] > 0 ? fmt(v) : '' });
+    $('#mxTot').textContent = fmt(t) + ' kcal';
+    const left = mealBudget(key(cur), meal).remaining - t, fl = $('#mxLeft'); fl.textContent = `(${fmt(Math.abs(left))} ${left >= 0 ? 'left' : 'over'} ${cur - today() === 0 ? 'today' : 'for the day'})`; fl.classList.toggle('over', left < 0) };
+  $('#mxList').addEventListener('input', e => { const r = e.target.closest('[data-mx]'); if (!r) return; used[r.dataset.mx] = parseFloat(e.target.value); mixTot() });
+  $('#mxList').addEventListener('click', e => { const b = e.target.closest('[data-mxr]'); if (!b) return; iSel.delete(b.dataset.mxr); if (!iSel.size) return $('#mxBack').click(); drawMix() });
+  $('#mxList').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const ins = $$('#mxList input'), i = ins.indexOf(e.target); if (i < ins.length - 1) ins[i + 1].focus(); else $('#mxAdd').click() });
+  $('#iNext').onclick = () => { if (!iSel.size) return;
+    mixRows().forEach(x => { if (used[x.id] == null && x.lastUsed) used[x.id] = x.lastUsed });
+    if (!$('#mxN').value) $('#mxN').value = mixRows().map(x => x.name).join(' + ');
+    $('#fIng').hidden = true; $('#fSrc').hidden = true; $('#fMix').hidden = false; drawMix();
+    const first = $$('#mxList input').find(i => !i.value) || $('#mxList input'); if (first) first.focus() };
+  $('#mxBack').onclick = () => { $('#fMix').hidden = true; $('#fSrc').hidden = false; $('#fIng').hidden = false; drawI() };
+  $('#mxAdd').onclick = () => {
+    const rows = mixRows(), miss = rows.find(x => !(used[x.id] > 0));
+    if (miss) { toast(`Enter how much ${miss.name} you used`); const inp = $(`#mxList [data-mx="${miss.id}"] input`); if (inp) inp.focus(); return }
+    const parts = rows.map(x => ({x, v: ingFor(x, used[x.id])})), tot = k => parts.reduce((a, q) => a + q.v[k], 0);
+    const name = $('#mxN').value.trim() || rows.map(x => x.name).join(' + '), k = key(cur), d = ensureDay(k), old = structuredClone(S);
+    const en2 = {id: uid(), name, cal: Math.round(tot('cal')), p: +tot('p').toFixed(1), c: +tot('c').toFixed(1), f: +tot('f').toFixed(1), servings: 1, per: {cal: tot('cal'), p: tot('p'), c: tot('c'), f: tot('f')}, meal, t: Date.now(),
+      mix: parts.map(q => ({id: q.x.id, name: q.x.name, used: used[q.x.id], unit: q.x.unit}))};
+    if ($('#mxKeep').checked) {
+      const rc = {id: uid(), name, servings: 1, ingredients: parts.map(q => ({name: q.x.name, amt: `${+used[q.x.id]} ${q.x.unit}`, cal: Math.round(q.v.cal), p: +q.v.p.toFixed(1), c: +q.v.c.toFixed(1), f: +q.v.f.toFixed(1), food: q.x.id})), notes: '', uses: 1, created: Date.now()};
+      const same = S.recipes.find(x => x.name.toLowerCase() === name.toLowerCase()); if (same) rc.id = same.id, rc.uses = (same.uses || 0) + 1, rc.created = same.created, rc.notes = same.notes || '';
+      S.recipes = S.recipes.filter(x => x.id !== rc.id).concat(rc); en2.recipe = rc.id }
+    rows.forEach(x => { x.lastUsed = used[x.id]; x.uses = (x.uses || 0) + 1 });
+    d.entries.push(en2); save(); closeSheet(); renderToday();
+    toast(`Added ${name}${en2.recipe ? ', saved to Recipes' : ''}`, () => { S = old; save(); route() });
+  };
+  if (en._tab) setTimeout(() => setSrc(en._tab), 0);
   if (editing) $('#fSrc').hidden = true;
   if (en.prefill) { fill(en.prefill); setTimeout(() => { const a = $('#fSrv'); if (a && matchMedia('(pointer:fine)').matches) { a.focus(); a.select() } }, 360) }
   // builds the log entry from the form (also used to add several picked foods at once, so the math is identical)
@@ -1935,6 +2020,43 @@ addEventListener('scroll', () => $('#cmPop').classList.remove('on'), {passive:tr
 $('#cmNext').onclick = () => { if (cmOff < 0) { cmOff++; renderCal() } };
 $('#cmToday').onclick = () => { cmOff = 0; renderCal() };
 
+/* ================= INGREDIENTS ================= */
+// an ingredient is the package label: amt + unit (g, ml or ct) = cal (and macros)
+const ingLbl = x => `${+(+x.amt).toFixed(2)} ${x.unit} = ${fmt(x.cal)} kcal`;
+const ingFor = (x, used) => { const k = (+used || 0) / (+x.amt || 1); return {cal: x.cal * k, p: (x.p || 0) * k, c: (x.c || 0) * k, f: (x.f || 0) * k} };
+// same ingredient in the shape a saved food has, so recipes can scale it by amount
+const ingAsFood = x => x.unit === 'ct' ? {id: x.id, name: x.name, cal: x.cal, p: x.p, c: x.c, f: x.f, qty: +x.amt, basis: 'serving', lastQ: x.lastUsed}
+  : {id: x.id, name: x.name, basis: '100g', gSize: +x.amt, uLbl: x.unit, lastG: x.lastUsed, ...(k => ({cal: x.cal * k, p: (x.p || 0) * k, c: (x.c || 0) * k, f: (x.f || 0) * k}))(100 / (+x.amt || 100))};
+const ingPool = () => [...(S.ingredients || []).map(ingAsFood), ...S.foods];
+function renderIngs() {
+  const q = $('#ingQ').value.trim().toLowerCase(), all = S.ingredients || [];
+  const list = all.filter(x => !q || x.name.toLowerCase().includes(q)).sort((a,b) => (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name));
+  $('#ingList').innerHTML = list.length ? list.map((x,i) => `<li data-ie="${x.id}" style="animation-delay:${Math.min(i*30,300)}ms"><div class="nm"><div>${esc(x.name)}</div><small class="num">${esc(ingLbl(x))}${x.p || x.c || x.f ? ' · ' + macroHtml(x.p, x.c, x.f, true) : ''}</small></div><span class="ibtn">${icon.edit}</span></li>`).join('')
+    : `<li class="empty" style="cursor:default;background:none;padding:14px 4px">${all.length ? 'No matches' : 'No ingredients yet. Tap + New and enter what the package says, like Rice: 240 g = 310 kcal.'}</li>`;
+}
+$('#ingQ').addEventListener('input', renderIngs);
+$('#newIng').onclick = () => ingSheet({});
+$('#ingList').addEventListener('click', e => { const li = e.target.closest('[data-ie]'); if (li) ingSheet(S.ingredients.find(x => x.id === li.dataset.ie)) });
+function ingSheet(x, after) {
+  const editing = !!x.id; let unit = x.unit || 'g';
+  openSheet(`<h3>${editing ? 'Edit ingredient' : 'New ingredient'}</h3><form id="igForm" autocomplete="off">
+    <label class="field"><span>Name</span><input class="inp" id="igN" required value="${esc(x.name || '')}" autofocus></label>
+    <div class="ing-pkg muted">From the package: one serving is</div>
+    <div class="grid2" style="align-items:end"><label class="field"><span class="lbl-row">Serving size<span class="unit-tg" id="igU">${['g','ml','ct'].map(u => `<button type="button" data-u="${u}">${u}</button>`).join('')}</span></span><input class="inp num" id="igA" type="number" inputmode="decimal" step="any" min="0" required value="${esc(x.amt || '')}"></label>
+    <label class="field"><span>Calories</span><input class="inp num" id="igC" type="number" inputmode="decimal" step="any" min="0" required value="${esc(x.cal ?? '')}"></label></div>
+    <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" id="igP" type="number" inputmode="decimal" step="any" min="0" value="${esc(x.p || '')}"></label><label class="field"><span>Carbs g</span><input class="inp num" id="igCa" type="number" inputmode="decimal" step="any" min="0" value="${esc(x.c || '')}"></label><label class="field"><span>Fat g</span><input class="inp num" id="igF" type="number" inputmode="decimal" step="any" min="0" value="${esc(x.f || '')}"></label></div>
+    <button class="btn" type="submit">${after ? 'Save and add' : 'Save'}</button>${editing ? '<button class="btn danger" type="button" id="igDel" style="margin-top:6px">Delete</button>' : ''}</form>`);
+  const setU = u => { unit = u; $$('#igU button').forEach(b => b.classList.toggle('on', b.dataset.u === u)) }; setU(unit);
+  $('#igU').onclick = e => { e.preventDefault(); const b = e.target.closest('[data-u]'); if (b) setU(b.dataset.u) };
+  $('#igForm').onsubmit = e => { e.preventDefault();
+    const item = {...x, id: x.id || uid(), name: $('#igN').value.trim(), amt: +$('#igA').value, unit, cal: +$('#igC').value || 0, p: +$('#igP').value || 0, c: +$('#igCa').value || 0, f: +$('#igF').value || 0, uses: x.uses || 0};
+    if (!item.name) return; if (!(item.amt > 0)) { toast('Enter the serving size'); $('#igA').focus(); return }
+    S.ingredients = editing ? S.ingredients.map(y => y.id === x.id ? item : y) : S.ingredients.concat(item); save();
+    if (after) return after(item);
+    closeSheet(); renderIngs(); toast(editing ? 'Ingredient updated' : `Saved ${item.name}`) };
+  if (editing) $('#igDel').onclick = () => { const i = S.ingredients.findIndex(y => y.id === x.id), [rm] = S.ingredients.splice(i, 1); save(); closeSheet(); renderIngs(); toast(`Deleted ${rm.name}`, () => { S.ingredients.splice(i, 0, rm); save(); renderIngs() }) };
+}
+
 /* ================= FOODS ================= */
 function renderFoods() {
   const q = $('#foodQ').value.trim().toLowerCase();
@@ -2016,8 +2138,8 @@ $('#recList').addEventListener('click', e => {
   if (l) logRecipeSheet(S.recipes.find(r => r.id === l.dataset.rl));
 });
 // ingredients picked from My foods scale with the amount you type: "200 g", "1.5" servings or "10 ct"
-const ingUnit = f => f.basis === '100g' ? 'g' : f.qty > 0 ? 'ct' : 'serving';
-const ingDefault = f => f.basis === '100g' ? `${fmt(f.lastG || f.gSize || 100)} g` : f.qty > 0 ? `${+f.qty} ct` : '1 serving';
+const ingUnit = f => f.basis === '100g' ? (f.uLbl || 'g') : f.qty > 0 ? 'ct' : 'serving';
+const ingDefault = f => f.basis === '100g' ? `${fmt(f.lastG || f.gSize || 100)} ${f.uLbl || 'g'}` : f.qty > 0 ? `${+f.qty} ct` : '1 serving';
 const ingScale = (f, amt) => { const a = parseFloat(String(amt).replace(',', '.')); if (!(a > 0)) return null; const k = f.basis === '100g' ? a / 100 : f.qty > 0 ? a / f.qty : a;
   return {cal: Math.round(f.cal * k), p: +((f.p || 0) * k).toFixed(1), c: +((f.c || 0) * k).toFixed(1), f: +((f.f || 0) * k).toFixed(1)} };
 // logMeal: opened from Add food ("Build from ingredients"), logs the meal and can save it as a recipe
@@ -2034,7 +2156,7 @@ function recipeSheet(r, logMeal, conv) {
     <div class="rhead"><label class="field"><span>${logM ? 'Meal name' : 'Recipe name'}</span><input class="inp" id="rN" required value="${esc(r.name || '')}" autofocus></label>
     <label class="field"><span>Makes (servings)</span><input class="inp num" id="rS" type="number" inputmode="decimal" min="0.1" step="any" required value="${esc(r.servings || (logM ? 1 : 4))}"></label></div>
     ${logM ? '' : `<label class="field"><span>Cooked weight of the whole dish (g), optional</span><input class="inp num" id="rW" type="number" inputmode="decimal" min="1" step="any" value="${esc(r.weight || '')}"></label>`}
-    <div class="ing-head"><span>Ingredients</span><span class="muted">pick from My foods and type the amount, or type the calories</span></div>
+    <div class="ing-head"><span>Ingredients</span><span class="muted">pick from Ingredients or My foods and type the amount, or type the calories</span></div>
     <div class="ing ing-labels"><span>Ingredient</span><span>Amount</span><span>kcal</span><span>Protein</span><span>Carbs</span><span>Fat</span><span></span></div>
     <div id="ings"></div>
     <button type="button" class="pill" id="addIng">+ Add ingredient</button>
@@ -2045,12 +2167,12 @@ function recipeSheet(r, logMeal, conv) {
     <button class="btn" type="submit">${logM ? 'Add to log' : editing ? 'Save changes' : 'Save recipe'}</button>
     ${editing ? `<button class="btn danger" type="button" id="rDel" style="margin-top:6px">Delete recipe</button>` : ''}
   </form>
-  <datalist id="foodDL">${S.foods.map(f => `<option value="${esc(f.name)}"></option>`).join('')}</datalist>`, 'wide');
+  <datalist id="foodDL">${[...new Set(ingPool().map(f => f.name))].map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>`, 'wide');
   const box = $('#ings');
   const wv = () => $('#rW') ? +$('#rW').value : 0, ate = () => $('#rAte') ? (+$('#rAte').value || 1) : 1;
   const totals = () => { const {t, per} = rTotals({ingredients: ings, servings: +$('#rS').value || 1}), w = wv(); $('#rTot').textContent = fmt(t.cal); $('#rPer').textContent = logM ? fmt(per.cal * ate()) + ' kcal' : fmt(per.cal) + ' kcal' + (w > 0 ? ` · ${fmt(t.cal * 100 / w)} / 100 g` : '') };
   if (logM) { $('#rMeal').onclick = e => { const b = e.target.closest('button'); if (!b) return; meal = b.dataset.m; $$('#rMeal button').forEach(x => x.classList.toggle('on', x === b)) }; $('#rAte').addEventListener('input', totals) }
-  const foodOf = i => i.food && S.foods.find(x => x.id === i.food);
+  const foodOf = i => i.food && ingPool().find(x => x.id === i.food);
   const draw = () => {
     box.innerHTML = ings.map((i,n) => `<div class="ing${foodOf(i) ? ' linked' : ''}" data-i="${n}">
       <input class="inp in-name" data-k="name" list="foodDL" value="${esc(i.name)}" aria-label="Ingredient">
@@ -2069,11 +2191,11 @@ function recipeSheet(r, logMeal, conv) {
     const f = foodOf(i);
     if (f && k === 'amt') { const v = ingScale(f, i.amt); if (v) { Object.assign(i, v); ['cal','p','c','f'].forEach(x => { const el = row.querySelector(`[data-k=${x}]`); if (el) el.value = v[x] || '' }) } }
     else if (f && ['cal','p','c','f'].includes(k)) { i.food = null; row.classList.remove('linked') } // typed your own numbers: stop scaling
-    else if (k === 'name') { const m = S.foods.find(x => x.name.toLowerCase() === i.name.trim().toLowerCase());
+    else if (k === 'name') { const m = ingPool().find(x => x.name.toLowerCase() === i.name.trim().toLowerCase());
       if (m && m.id !== i.food && (!e.inputType || e.inputType === 'insertReplacementText')) { link(+row.dataset.i, i, m); return } // picked from the list
       if (!m && i.food) { i.food = null; row.classList.remove('linked') } }
     totals() });
-  box.addEventListener('change', e => { if (e.target.dataset.k !== 'name') return; const row = e.target.closest('[data-i]'), i = ings[+row.dataset.i], m = S.foods.find(x => x.name.toLowerCase() === i.name.trim().toLowerCase()); if (m && m.id !== i.food) link(+row.dataset.i, i, m) });
+  box.addEventListener('change', e => { if (e.target.dataset.k !== 'name') return; const row = e.target.closest('[data-i]'), i = ings[+row.dataset.i], m = ingPool().find(x => x.name.toLowerCase() === i.name.trim().toLowerCase()); if (m && m.id !== i.food) link(+row.dataset.i, i, m) });
   box.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; ings.splice(+b.dataset.rm, 1); if (!ings.length) ings.push(blank()); draw() });
   $('#addIng').onclick = () => { ings.push(blank()); draw(); box.lastElementChild.querySelector('input').focus() };
   $('#rS').addEventListener('input', totals); if ($('#rW')) $('#rW').addEventListener('input', totals);
@@ -2251,7 +2373,8 @@ const normalize = d => (migrate(d), netFix(d), {wv: 2, exNet: 1,
   settings: {...DEF.settings, ...(d.settings || {})},
   days: Object.fromEntries(Object.entries(d.days || {}).map(([k,v]) => [k, {entries: v.entries || [], exercise: v.exercise || [], water: v.water || 0, weight: v.weight ?? null}])),
   foods: Array.isArray(d.foods) ? d.foods : [],
-  recipes: Array.isArray(d.recipes) ? d.recipes : []
+  recipes: Array.isArray(d.recipes) ? d.recipes : [],
+  ingredients: Array.isArray(d.ingredients) ? d.ingredients : []
 });
 const mergeData = (a, b) => {
   const out = structuredClone(a), byId = (x, y) => { const ids = new Set(x.map(i => i.id)); return x.concat(y.filter(i => !ids.has(i.id))) };
@@ -2261,7 +2384,7 @@ const mergeData = (a, b) => {
     m.entries = byId(m.entries, d.entries); m.exercise = byId(m.exercise, d.exercise);
     m.water = Math.max(m.water || 0, d.water || 0); if (m.weight == null) m.weight = d.weight;
   });
-  out.foods = byId(out.foods, b.foods); out.recipes = byId(out.recipes, b.recipes);
+  out.foods = byId(out.foods, b.foods); out.recipes = byId(out.recipes, b.recipes); out.ingredients = byId(out.ingredients || [], b.ingredients || []);
   return out;
 };
 const importText = txt => {
@@ -2316,7 +2439,7 @@ addEventListener('keydown', e => {
   if (k === 'a' || k === 'n') { e.preventDefault(); addFood() }
   else if (k === 'e') { e.preventDefault(); if (v !== 'diary') location.hash = 'diary'; setTimeout(() => exSheet({}), 0) }
   else if (k === 't') { cur = today(); if (v === 'diary') renderToday(); else location.hash = 'diary' }
-  else if (/^[1-8]$/.test(k)) location.hash = VIEWS[+k - 1];
+  else if (/^[1-9]$/.test(k)) location.hash = VIEWS[+k - 1];
   else if (k === 'arrowleft' || k === 'arrowright') {
     const d = k === 'arrowleft' ? -1 : 1;
     if (v === 'diary') shift(d);
