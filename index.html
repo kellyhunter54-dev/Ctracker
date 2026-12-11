@@ -232,8 +232,14 @@ select.inp,.csel-btn{appearance:none;background-image:linear-gradient(45deg,tran
 .set-panel,.set-panel.two{display:none}
 .set-panel.on{display:grid;gap:0;animation:setIn .25s ease}
 @keyframes setIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.seg button{flex:1;height:38px;border-radius:10px;font-size:13px;font-weight:500;color:var(--mute);transition:all .25s var(--ease);white-space:nowrap}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.08)}
+.seg button{flex:1;height:38px;border-radius:10px;font-size:13px;font-weight:500;color:var(--mute);transition:color .25s var(--ease),background .25s var(--ease);white-space:nowrap;position:relative;z-index:1}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--card);color:var(--acc);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.08)}
+/* the bubble behind the selected option is one element that slides (placed by segPlace) */
+.seg.inked button.on{background:transparent;box-shadow:none}
+.seg-ink{position:absolute;left:0;top:0;z-index:0;border-radius:10px;background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.1);pointer-events:none;opacity:0;
+  transition:transform .38s cubic-bezier(.65,0,.25,1),width .38s cubic-bezier(.65,0,.25,1),height .3s var(--ease),opacity .2s}
+@media (prefers-reduced-motion:reduce){.seg-ink{transition:none}}
 .btn{height:50px;border-radius:15px;padding:0 20px;font-weight:600;background:var(--acc);color:#fff;transition:transform .15s,filter .2s;width:100%}
 .btn:hover{filter:brightness(1.05)}.btn:active{transform:scale(.98)}
 .btn.ghost{background:var(--card2);color:var(--ink)}
@@ -2668,6 +2674,24 @@ function showSetTab(t, animate) {
   setInk(animate);
 }
 addEventListener('resize', () => setInk(false));
+// segmented controls (Breakfast/Lunch/..., Servings/Amount, Day/Week...): the bubble slides from the old option to the new one
+function segPlace(seg, animate) {
+  let ink = seg._ink; if (!ink || ink.parentElement !== seg) { ink = document.createElement('span'); ink.className = 'seg-ink'; ink.setAttribute('aria-hidden', 'true'); seg.prepend(ink); seg._ink = ink; animate = false }
+  const on = seg.querySelector(':scope > button.on'); seg.classList.add('inked');
+  if (!on || !on.offsetWidth) { if (!on) ink.style.opacity = 0; return }
+  const snap = !animate || ink.style.opacity !== '1'; if (snap) ink.style.transition = 'none';
+  ink.style.width = on.offsetWidth + 'px'; ink.style.height = on.offsetHeight + 'px'; ink.style.transform = `translate(${on.offsetLeft}px,${on.offsetTop}px)`; ink.style.opacity = '1';
+  if (snap) { void ink.offsetWidth; ink.style.transition = '' }
+}
+function segInit(seg) { if (seg._ro) return segPlace(seg, false); segPlace(seg, false); seg._ro = new ResizeObserver(() => segPlace(seg, false)); seg._ro.observe(seg) }
+new MutationObserver(ms => { const moved = new Set();
+  for (const m of ms) {
+    if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches('.seg')) segInit(n); n.querySelectorAll('.seg').forEach(segInit); if (n.matches('.seg > button') && !n.parentElement._ink?.isConnected) segInit(n.parentElement) });
+    else if (m.target.matches && m.target.matches('.seg > button') && m.target.classList.contains('on')) moved.add(m.target.parentElement);
+  }
+  moved.forEach(seg => seg._ro ? segPlace(seg, true) : segInit(seg));
+}).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
+document.querySelectorAll('.seg').forEach(segInit);
 if (document.fonts) document.fonts.ready.then(() => setInk(false));
 function renderPrefs() {
   const st = S.settings; showSetTab(setTab);
