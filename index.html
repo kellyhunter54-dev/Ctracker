@@ -384,12 +384,16 @@ details.more[open] summary::before{content:"− "}
 .unit-tg button.on{background:var(--card);color:var(--acc);box-shadow:0 1px 2px rgb(0 0 0/.15)}
 #amtGrid{align-items:end}
 .mode-seg button{height:34px}
-.src-tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.src-tabs{position:relative;display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
 .src-tabs button{position:relative;padding:8px 10px 10px;font-size:14px;font-weight:500;color:var(--mute);transition:color .2s}
 .src-tabs button::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--acc);transform:scaleX(0);transition:transform .25s var(--ease)}
 .src-tabs button.on{color:var(--ink)}
 .src-tabs button.on::after{transform:scaleX(1)}
 .src-tabs button:hover{color:var(--ink)}
+.src-tabs.inked button::after{display:none}
+.tab-ink{position:absolute;left:0;bottom:-1px;height:2px;border-radius:2px;background:var(--acc);pointer-events:none;opacity:0;
+  transition:transform .38s cubic-bezier(.65,0,.25,1),width .38s cubic-bezier(.65,0,.25,1),opacity .2s}
+@media (prefers-reduced-motion:reduce){.tab-ink{transition:none}}
 #fBrowse:not([hidden]){display:flex;flex-direction:column}
 #fBrowse .search{flex:none}
 .pick{flex:1;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}
@@ -2686,22 +2690,25 @@ function showSetTab(t, animate) {
 addEventListener('resize', () => setInk(false));
 // segmented controls (Breakfast/Lunch/..., Servings/Amount, Day/Week...): the bubble slides from the old option to the new one
 function segPlace(seg, animate) {
-  let ink = seg._ink; if (!ink || ink.parentElement !== seg) { ink = document.createElement('span'); ink.className = 'seg-ink'; ink.setAttribute('aria-hidden', 'true'); seg.prepend(ink); seg._ink = ink; animate = false }
+  const line = seg.classList.contains('src-tabs'); // underline tabs get a sliding line instead of a bubble
+  let ink = seg._ink; if (!ink || ink.parentElement !== seg) { ink = document.createElement('span'); ink.className = line ? 'tab-ink' : 'seg-ink'; ink.setAttribute('aria-hidden', 'true'); seg.prepend(ink); seg._ink = ink; animate = false }
   const on = seg.querySelector(':scope > button.on'); seg.classList.add('inked');
   if (!on || !on.offsetWidth) { if (!on) ink.style.opacity = 0; return }
   const snap = !animate || ink.style.opacity !== '1'; if (snap) ink.style.transition = 'none';
-  ink.style.width = on.offsetWidth + 'px'; ink.style.height = on.offsetHeight + 'px'; ink.style.transform = `translate(${on.offsetLeft}px,${on.offsetTop}px)`; ink.style.opacity = '1';
+  if (line) { ink.style.width = (on.offsetWidth - 20) + 'px'; ink.style.transform = `translateX(${on.offsetLeft + 10}px)` }
+  else { ink.style.width = on.offsetWidth + 'px'; ink.style.height = on.offsetHeight + 'px'; ink.style.transform = `translate(${on.offsetLeft}px,${on.offsetTop}px)` }
+  ink.style.opacity = '1';
   if (snap) { void ink.offsetWidth; ink.style.transition = '' }
 }
 function segInit(seg) { if (seg._ro) return segPlace(seg, false); segPlace(seg, false); seg._ro = new ResizeObserver(() => segPlace(seg, false)); seg._ro.observe(seg) }
 new MutationObserver(ms => { const moved = new Set();
   for (const m of ms) {
-    if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches('.seg')) segInit(n); n.querySelectorAll('.seg').forEach(segInit); if (n.matches('.seg > button') && !n.parentElement._ink?.isConnected) segInit(n.parentElement) });
-    else if (m.target.matches && m.target.matches('.seg > button') && m.target.classList.contains('on')) moved.add(m.target.parentElement);
+    if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches('.seg,.src-tabs')) segInit(n); n.querySelectorAll('.seg,.src-tabs').forEach(segInit); if (n.matches('.seg > button,.src-tabs > button') && !n.parentElement._ink?.isConnected) segInit(n.parentElement) });
+    else if (m.target.matches && m.target.matches('.seg > button,.src-tabs > button') && m.target.classList.contains('on')) moved.add(m.target.parentElement);
   }
   moved.forEach(seg => seg._ro ? segPlace(seg, true) : segInit(seg));
 }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
-document.querySelectorAll('.seg').forEach(segInit);
+document.querySelectorAll('.seg,.src-tabs').forEach(segInit);
 if (document.fonts) document.fonts.ready.then(() => setInk(false));
 function renderPrefs() {
   const st = S.settings; showSetTab(setTab);
