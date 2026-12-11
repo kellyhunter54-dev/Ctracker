@@ -382,6 +382,16 @@ details.more[open] summary::before{content:"− "}
 .unit-tg{display:inline-flex;background:var(--card2);border-radius:8px;padding:2px;gap:2px}
 .unit-tg button{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;color:var(--mute);line-height:1.4}
 .unit-tg button.on{background:var(--card);color:var(--acc);box-shadow:0 1px 2px rgb(0 0 0/.15)}
+/* unit picker lives inside the box, on the right: [ 240      g | ml | ct ] */
+.unit-field{position:relative;display:block}
+.unit-field>.inp{padding-right:calc(var(--uw,100px) + 16px)}
+.unit-field>.unit-tg{position:absolute;right:5px;top:5px;bottom:5px;display:flex;align-items:stretch;padding:3px;gap:0;border-radius:10px;background:var(--card2)}
+.unit-field>.unit-tg button{position:relative;z-index:1;min-width:38px;padding:0 10px;font-size:13px;font-weight:600;line-height:1;border-radius:8px;color:var(--mute);background:transparent;box-shadow:none;transition:color .2s}
+.unit-field>.unit-tg button:hover{color:var(--ink)}
+.unit-field>.unit-tg button.on{color:var(--acc);background:transparent;box-shadow:none}
+.unit-field>.unit-tg .seg-ink{border-radius:8px;background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.unit-field .inp:focus{z-index:0}
+@media (max-width:560px){.grid2:has(.unit-field){grid-template-columns:1fr}.ing-new-g:has(.unit-field){grid-template-columns:1fr 1fr}.ing-new-g>.field:has(.unit-field){grid-column:1/-1}}
 #amtGrid{align-items:end}
 .mode-seg button{height:34px}
 .src-tabs{position:relative;display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
@@ -2700,15 +2710,21 @@ function segPlace(seg, animate) {
   ink.style.opacity = '1';
   if (snap) { void ink.offsetWidth; ink.style.transition = '' }
 }
+function unitFix(root) {
+  (root.querySelectorAll ? root : document).querySelectorAll('label.field').forEach(lab => {
+    const tg = lab.querySelector(':scope > .lbl-row > .unit-tg'), inp = lab.querySelector(':scope > input'); if (!tg || !inp) return;
+    const w = document.createElement('div'); w.className = 'unit-field'; inp.before(w); w.append(inp, tg); tg.classList.add('seg-lite');
+    new ResizeObserver(() => { if (tg.offsetWidth) w.style.setProperty('--uw', tg.offsetWidth + 'px') }).observe(tg); requestAnimationFrame(() => segInit(tg)) });
+}
 function segInit(seg) { if (seg._ro) return segPlace(seg, false); segPlace(seg, false); seg._ro = new ResizeObserver(() => segPlace(seg, false)); seg._ro.observe(seg) }
 new MutationObserver(ms => { const moved = new Set();
   for (const m of ms) {
-    if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches('.seg,.src-tabs')) segInit(n); n.querySelectorAll('.seg,.src-tabs').forEach(segInit); if (n.matches('.seg > button,.src-tabs > button') && !n.parentElement._ink?.isConnected) segInit(n.parentElement) });
-    else if (m.target.matches && m.target.matches('.seg > button,.src-tabs > button') && m.target.classList.contains('on')) moved.add(m.target.parentElement);
+    if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; unitFix(n); if (n.matches('.seg,.src-tabs')) segInit(n); n.querySelectorAll('.seg,.src-tabs').forEach(segInit); if (n.matches('.seg > button,.src-tabs > button') && !n.parentElement._ink?.isConnected) segInit(n.parentElement) });
+    else if (m.target.matches && m.target.matches('.seg > button,.src-tabs > button,.unit-field > .unit-tg > button') && m.target.classList.contains('on')) moved.add(m.target.parentElement);
   }
   moved.forEach(seg => seg._ro ? segPlace(seg, true) : segInit(seg));
 }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
-document.querySelectorAll('.seg,.src-tabs').forEach(segInit);
+document.querySelectorAll('.seg,.src-tabs').forEach(segInit); unitFix(document);
 if (document.fonts) document.fonts.ready.then(() => setInk(false));
 function renderPrefs() {
   const st = S.settings; showSetTab(setTab);
