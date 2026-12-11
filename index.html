@@ -524,10 +524,12 @@ details.more[open] summary::before{content:"− "}
 .add-ing:hover,.add-ing:focus-visible{background:var(--acc2);outline:none}
 .add-ing:hover .cb-plus{transform:scale(1.08) rotate(90deg)}
 .add-ing .cb-plus{transition:transform .3s var(--spring)}
-.fi-box{margin:6px 0 14px;padding:14px 14px 8px;border:1px solid var(--line);border-radius:16px;background:var(--card2)}
-.fi-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600;color:var(--mute)}
+.fi-box{margin:6px 0 14px;padding:12px 14px 4px;border:1px solid var(--line);border-radius:16px;background:var(--card2)}
+.fi-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.fi-head .add-ing{margin:0 0 0 -6px}.fi-head .add-ing.on{background:var(--acc2)}
+.fi-sum{text-align:right}
 .fi-head b{font-size:20px;color:var(--ink);font-weight:700}.fi-head b::after{content:attr(data-u);font-size:12px;color:var(--mute);font-weight:500}
-.fi-mac{text-align:right;font-size:12px;margin:2px 0 6px;min-height:4px}
+.fi-mac{text-align:right;font-size:12px;margin-top:2px}
 .fi-list{list-style:none;margin:4px 0 6px;padding:0}
 .fi-row{border-top:1px solid var(--line);color:var(--mute);font-size:14px;transition:opacity .2s,transform .2s,background .2s}
 .fi-row:first-child{border-top:0}
@@ -550,9 +552,9 @@ details.more[open] summary::before{content:"− "}
 .fi-step{display:flex;align-items:center;gap:6px}
 .fi-sb{width:34px;height:34px;border-radius:10px;background:var(--card);color:var(--ink);font-size:18px;line-height:1;display:grid;place-items:center;transition:background .15s,transform .12s}
 .fi-sb:hover{background:var(--line)}.fi-sb:active{transform:scale(.92)}
-.fi-rm{margin-left:auto;display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;font-size:13px;color:var(--faint);transition:color .15s,background .15s}
+.fi-rm{margin-left:auto;display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;font-size:13px;font-weight:500;color:var(--over);transition:color .15s,background .15s}
 .fi-rm svg{width:15px;height:15px;flex:none}
-@media (max-width:520px){.fi-ex-in .fi-lbl{display:none}.fi-ex-in{gap:8px}.fi-rm{padding:7px 8px}}.fi-rm:hover{color:var(--over);background:color-mix(in srgb,var(--over) 12%,transparent)}
+@media (max-width:520px){.fi-ex-in .fi-lbl{display:none}.fi-ex-in{gap:8px}.fi-rm{padding:7px 8px}}.fi-rm:hover{background:color-mix(in srgb,var(--over) 14%,transparent)}
 .fi-row.fresh{animation:rowIn .3s var(--ease) both}
 .fi-pick{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:8px;align-items:center;margin:6px 0 4px;animation:rowIn .25s var(--ease) both}
 .fi-pick .inp{height:42px;border-radius:11px;padding:0 38px 0 12px;background:var(--card);border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 14%,transparent)}
@@ -2145,8 +2147,8 @@ $('#cmToday').onclick = () => { cmOff = 0; renderCal() };
 /* ===== shared "Made from" ingredient list (My foods editor + Diary entry editor) =====
    grey rows: name, amount, kcal, pencil to change the amount, x to remove; "Add an ingredient" picks from
    your Ingredients in a floating list, or defines a new one right there. */
-const ingBoxHtml = () => `<div class="fi-box"><div class="fi-head"><span>Made from</span><b class="num fi-tot" data-u=" kcal">0</b></div><div class="fi-mac num"></div><ul class="fi-list"></ul><div class="fi-addwrap"></div>
-  <button type="button" class="add-ing fi-add"><span class="cb-plus">${icon.plus}</span>Add an ingredient</button></div>`;
+const ingBoxHtml = () => `<div class="fi-box"><div class="fi-head"><button type="button" class="add-ing fi-add"><span class="cb-plus">${icon.plus}</span>Add an ingredient</button>
+  <div class="fi-sum"><b class="num fi-tot" data-u=" kcal">0</b><div class="fi-mac num"></div></div></div><div class="fi-addwrap"></div><ul class="fi-list"></ul></div>`;
 function ingListUI(root, fis, onChange) {
   const list = root.querySelector('.fi-list'), wrap = root.querySelector('.fi-addwrap'), addB = root.querySelector('.fi-add');
   const fdOf = i => i.food && ingPool().find(x => x.id === i.food);
@@ -2205,8 +2207,8 @@ function ingListUI(root, fis, onChange) {
       : `<div class="cb-empty">${all.length ? `No ingredients match “${esc(raw)}”` : 'No ingredients saved yet'}</div>`)
       + `<div class="cb-sep"></div><button type="button" class="cb-opt cb-new" data-ix="${L.length}" data-new="1"><span class="cb-plus">${icon.plus}</span><span class="cb-name">${raw ? `Add “${esc(raw)}” as a new ingredient` : 'New ingredient'}</span></button>`;
     cancelAnimationFrame(dd._raf); place(dd); paint() };
-  const closeAdd = () => { ddClose(true); wrap.innerHTML = ''; addB.hidden = false };
-  const pick = x => { if (!x) return; ddClose(true); const fd = ingAsFood(x); fis.push({name: x.name, amt: String(parseFloat(ingDefault(fd)) || 1), food: x.id, _new: true}); x.uses = (x.uses || 0); wrap.innerHTML = ''; addB.hidden = false; edit = fis.length - 1; draw() };
+  const closeAdd = () => { ddClose(true); wrap.innerHTML = ''; addB.classList.remove('on') };
+  const pick = x => { if (!x) return; ddClose(true); const fd = ingAsFood(x); fis.unshift({name: x.name, amt: String(parseFloat(ingDefault(fd)) || 1), food: x.id, _new: true}); wrap.innerHTML = ''; addB.classList.remove('on'); edit = 0; draw() };
   const newForm = () => { const raw = wrap.querySelector('.cb input')?.value.trim() || ''; ddClose(true); let unit = 'g';
     wrap.innerHTML = `<div class="ing-new"><div class="ing-new-t">New ingredient <span class="muted">· what the package says</span></div>
       <div class="ing-new-g"><label class="field"><span>Name</span><input class="inp" data-n="name" value="${esc(raw)}"></label>
@@ -2221,7 +2223,7 @@ function ingListUI(root, fis, onChange) {
     v('save').onclick = () => { const item = {id: uid(), name: v('name').value.trim(), amt: +v('amt').value, unit, cal: +v('cal').value || 0, p: +v('p').value || 0, c: +v('c').value || 0, f: +v('f').value || 0, uses: 0};
       if (!item.name) { toast('Give it a name'); v('name').focus(); return } if (!(item.amt > 0)) { toast('Enter the serving size from the package'); v('amt').focus(); return } if (!v('cal').value) { toast('Enter the calories for that serving'); v('cal').focus(); return }
       S.ingredients = (S.ingredients || []).concat(item); save(); toast(`Saved ${item.name} to Ingredients`); pick(item) } };
-  addB.onclick = () => { commit(); addB.hidden = true;
+  addB.onclick = () => { if (wrap.firstChild) return; commit(); addB.classList.add('on');
     wrap.innerHTML = `<div class="fi-pick"><div class="cb"><input class="inp" autocomplete="off" aria-label="Ingredient"><svg class="cb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div><button type="button" class="ibtn fi-cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
     const inp = wrap.querySelector('.cb input'); wrap.querySelector('.fi-pick').classList.add('open'); inp.focus(); open();
     inp.addEventListener('input', () => { hi = 0; open() });
