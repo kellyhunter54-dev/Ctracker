@@ -1104,7 +1104,8 @@ const defKpi = (bal, perU, dp) => { const m = S.settings.maintenance > 0, lb = `
   return [`${fmt(Math.abs(bal))}<small> kcal</small>`, m ? (bal >= 0 ? 'Total deficit' : 'Total surplus') : (bal >= 0 ? 'Under your goal' : 'Over your goal'), m ? `about ${lb} ${bal >= 0 ? 'lost' : 'gained'}` : `about ${lb} ${bal >= 0 ? 'extra, on top of your plan' : 'less than your plan'}`, bal >= 0 ? 'good' : 'bad'] };
 // macros as coloured text matching the Diary bars (P blue, C yellow, F pink)
 const macroHtml = (p, c, f, all = false) => [[p, 'P', 'm-p'], [c, 'C', 'm-c'], [f, 'F', 'm-f']].filter(([v]) => all || v).map(([v, l, k]) => `<span class="${k}">${l} ${fmt(v || 0)}</span>`).join(' · ');
-const ctLbl = u => !u || u === 'pieces' ? 'ct' : u; // older entries said "pieces"
+const uShow = u => !u || u === 'ct' || u === 'pc' || u === 'pieces' ? 'pcs' : u; // counts show as "pcs" (stored as 'ct')
+const ctLbl = uShow;
 const kShort = v => Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : fmt(Math.abs(v));
 const logged = d => d && d.entries && d.entries.length > 0;
 const LV = ['On target', 'A bit over', 'Over', 'Way over'];
@@ -1385,7 +1386,7 @@ function foodSheet(en) {
     <div class="grid2" id="amtGrid">
       <label class="field" id="pcRow" hidden><span id="lSize" class="lbl-row">Serving size<span class="unit-tg" id="fUnit"><button type="button" data-u="g">g</button><button type="button" data-u="ml">ml</button><button type="button" data-u="pc">ct</button></span></span><input class="inp num" id="fPq" type="number" inputmode="decimal" step="any" min="0.1" value="${en.g > 0 ? (en.gs || 100) : en.ps || ''}"></label>
       <label class="field"><span id="lCal">Calories per serving</span><input class="inp num" id="fCal" type="number" inputmode="decimal" step="any" min="0" required value="${per('cal')}"></label>
-      <label class="field"><span id="lSrv">Servings</span><input class="inp num" id="fSrv" type="number" inputmode="decimal" step="any" min="0.1" value="${en.g > 0 ? en.g : en.pu ? en.pq : s}"></label>
+      <label class="field"><span id="lSrv">Servings</span><div class="sfx"><input class="inp num" id="fSrv" type="number" inputmode="decimal" step="any" min="0.1" value="${en.g > 0 ? en.g : en.pu ? en.pq : s}"><em id="fSrvU"></em></div></label>
     </div>
     <details class="more"${en.p || en.c || en.f ? ' open' : ''}><summary id="lMac">Macros per serving (optional)</summary>
       <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" id="fP" type="number" inputmode="decimal" step="any" min="0" value="${per('p')}"></label><label class="field"><span>Carbs g</span><input class="inp num" id="fC" type="number" inputmode="decimal" step="any" min="0" value="${per('c')}"></label><label class="field"><span>Fat g</span><input class="inp num" id="fF" type="number" inputmode="decimal" step="any" min="0" value="${per('f')}"></label></div>
@@ -1410,14 +1411,14 @@ function foodSheet(en) {
   const pcQty = () => parseFloat($('#fPq').value) > 0 ? parseFloat($('#fPq').value) : 1;
   const pcUnit = () => 'ct';
   const mult = () => { const a = parseFloat($('#fSrv').value); return mode === 'srv' ? (a > 0 ? a : 1) : (a > 0 ? a / pcQty() : 0) }; // grams and pieces: amount / serving size
-  const upd = () => { const t = (parseFloat($('#fCal').value) || 0) * mult(); $('#fTot').textContent = fmt(t) + ' kcal' + (parseFloat($('#fSrv').value) > 0 ? (mode === 'g' ? ` · ${fmt(parseFloat($('#fSrv').value))} ${gUnit}` : mode === 'pc' ? ` · ${+parseFloat($('#fSrv').value).toFixed(2)} ct` : '') : '');
+  const upd = () => { const t = (parseFloat($('#fCal').value) || 0) * mult(); $('#fTot').textContent = fmt(t) + ' kcal' + (parseFloat($('#fSrv').value) > 0 ? (mode === 'g' ? ` · ${fmt(parseFloat($('#fSrv').value))} ${gUnit}` : mode === 'pc' ? ` · ${+parseFloat($('#fSrv').value).toFixed(2)} pcs` : '') : '');
     const left = mealBudget(key(cur), meal, en.id).remaining - t, fl = $('#fLeft');
     fl.textContent = `(${fmt(Math.abs(left))} ${left >= 0 ? 'left' : 'over'} ${cur - today() === 0 ? 'today' : 'for the day'})`; fl.classList.toggle('over', left < 0);
     hint() };
   const labels = () => {
     const pc = mode === 'pc', q = parseFloat($('#fPq').value) > 0 ? +parseFloat($('#fPq').value).toFixed(2) : null;
     $('#lCal').textContent = 'Calories per serving';
-    $('#lSrv').textContent = mode === 'srv' ? 'Servings' : `Amount ate (${mode === 'pc' ? 'ct' : gUnit})`;
+    $('#lSrv').textContent = mode === 'srv' ? 'Servings' : 'Amount'; $('#fSrvU').textContent = mode === 'srv' ? '' : mode === 'pc' ? 'pcs' : gUnit;
     $('#lMac').textContent = 'Macros per serving (optional)';
   };
   const setMode = (v, amount) => {
@@ -1457,7 +1458,7 @@ function foodSheet(en) {
   const defAmt = f => f.basis === '100g' ? (f.lastG || f.gSize || 100) : f.qty > 0 ? (f.lastQ || f.qty) : 1;
   const defKcal = f => f.basis === '100g' ? f.cal * defAmt(f) / 100 : f.qty > 0 ? f.cal * defAmt(f) / f.qty : f.cal;
   // rows show the amount you usually log (what gets added), e.g. "150 g" instead of "per 100 g"
-  const amtSub = f => { const sub = f.sub || '', lbl = f.basis === '100g' ? `${fmt(defAmt(f))} ${f.uLbl || 'g'}` : f.qty > 0 ? `${+(+defAmt(f)).toFixed(2)} ct` : '';
+  const amtSub = f => { const sub = f.sub || '', lbl = f.basis === '100g' ? `${fmt(defAmt(f))} ${f.uLbl || 'g'}` : f.qty > 0 ? `${+(+defAmt(f)).toFixed(2)} pcs` : '';
     return !lbl || /^last /.test(sub) ? sub : [lbl, sub.replace(/^per [^·]+(· )?/, '').trim()].filter(Boolean).join(' · ') };
   const drawBar = () => {
     const n = sel.size, bar = $('#pickBar'), kc = sum([...sel.values()], defKcal);
@@ -1468,7 +1469,7 @@ function foodSheet(en) {
   const sources = {
     foods: () => S.foods.slice().sort((a,b) => (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name)).map(f => ({...f, sub: [f.basis === '100g' ? `per ${+(+(f.gSize || 100)).toFixed(1)} ${f.uLbl || 'g'}` : f.qty > 0 ? `per ${+f.qty} ${ctLbl(f.unit)}` : '', f.uses ? `logged ${f.uses}×` : ''].filter(Boolean).join(' · ')})),
     recipes: () => S.recipes.slice().sort((a,b) => (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name)).map(r => { const r100 = recipe100(r), gS = r.weight > 0 ? +(r.weight / (+r.servings || 1)).toFixed(1) : 0; return r100 ? {name: r.name, ...r100, basis: '100g', gSize: gS, sub: `recipe · ${fmt(gS)} g serving`} : {name: r.name, ...rTotals(r).per, sub: `recipe · per serving`} }),
-    recent: () => { const seen = new Set(), out = []; Object.keys(S.days).sort().reverse().forEach(k => S.days[k].entries.slice().reverse().forEach(e => { const n = e.name.toLowerCase(); if (seen.has(n) || out.length >= 60) return; seen.add(n); const x = fromEntry(e); out.push({...x, sub: [x.basis ? `last ${fmt(e.g)} g` : x.qty ? `per ${+x.qty} ct, last ${+e.pq} ct` : '', parse(k).toLocaleDateString(undefined, {month:'short', day:'numeric'})].filter(Boolean).join(' · ')}) })); return out }
+    recent: () => { const seen = new Set(), out = []; Object.keys(S.days).sort().reverse().forEach(k => S.days[k].entries.slice().reverse().forEach(e => { const n = e.name.toLowerCase(); if (seen.has(n) || out.length >= 60) return; seen.add(n); const x = fromEntry(e); out.push({...x, sub: [x.basis ? `last ${fmt(e.g)} g` : x.qty ? `per ${+x.qty} pcs, last ${+e.pq} pcs` : '', parse(k).toLocaleDateString(undefined, {month:'short', day:'numeric'})].filter(Boolean).join(' · ')}) })); return out }
   };
   const empties = {foods: 'No saved foods yet. Tick "Save to My foods" when adding, or add them on the Foods page.', recipes: 'No recipes yet. Create them on the Recipes page.', recent: 'Nothing logged yet.'};
   const drawB = () => {
@@ -1523,7 +1524,7 @@ function foodSheet(en) {
   const mixRows = () => [...iSel].map(id => S.ingredients.find(x => x.id === id)).filter(Boolean);
   const drawMix = () => {
     $('#mxList').innerHTML = mixRows().map(x => `<div class="mx" data-mx="${x.id}"><div class="nm"><div>${esc(x.name)}</div><small class="num">${esc(ingLbl(x))}</small></div>
-      <label class="mx-used"><input class="inp num" type="number" inputmode="decimal" step="any" min="0" value="${used[x.id] ?? ''}" aria-label="${esc(x.name)} used"><em>${x.unit}</em></label><b class="mx-k num">0</b>
+      <label class="mx-used"><input class="inp num" type="number" inputmode="decimal" step="any" min="0" value="${used[x.id] ?? ''}" aria-label="${esc(x.name)} used"><em>${uShow(x.unit)}</em></label><b class="mx-k num">0</b>
       <button type="button" class="ibtn rm" data-mxr="${x.id}" aria-label="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('');
     mixTot() };
   const mixTot = () => { let t = 0;
@@ -2243,7 +2244,7 @@ function ingListUI(root, fis, onChange) {
     const row = list.querySelector('.fi-row.editing'); edit = -1; if (row) { row.classList.add('closing'); setTimeout(() => { draw(); then && then() }, 190) } else { draw(); then && then() } };
   list.addEventListener('click', e => { const ed = e.target.closest('[data-fe]'), rm = e.target.closest('[data-fx]');
     const st = e.target.closest('[data-st]');
-    if (st) { const inp = list.querySelector('.fi-amt input'), fd = fdOf(fis[edit]), step = fd && ingUnit(fd) === 'ct' ? 1 : 10, cur0 = +inp.value || 0;
+    if (st) { const inp = list.querySelector('.fi-amt input'), fd = fdOf(fis[edit]), step = fd && ingUnit(fd) === 'pcs' ? 1 : 10, cur0 = +inp.value || 0;
       inp.value = Math.max(0, +(+st.dataset.st > 0 ? Math.floor(cur0 / step) * step + step : Math.ceil(cur0 / step) * step - step).toFixed(2)) || ''; inp.dispatchEvent(new Event('input', {bubbles: true})); return }
     if (ed) { const n = +ed.dataset.fe; if (edit === n) commit(); else if (edit >= 0) commit(() => { edit = n; draw() }); else { edit = n; draw() } }
     else if (rm) { if (fis.length === 1) { toast('Keep at least one ingredient'); return } rm.closest('.fi-row').classList.add('leaving'); setTimeout(() => { fis.splice(+rm.dataset.fx, 1); edit = -1; draw() }, 200) } });
@@ -2271,7 +2272,7 @@ function ingListUI(root, fis, onChange) {
       dd.addEventListener('click', e => { const o = e.target.closest('.cb-opt'); if (!o) return; if (o.dataset.new) newForm(); else pick(S.ingredients.find(y => y.id === o.dataset.pk)) }) }
     else dd.classList.add('settled');
     hi = Math.min(hi, L.length);
-    dd.innerHTML = (L.length ? L.map((x,k) => `<button type="button" class="cb-opt" data-ix="${k}" data-pk="${x.id}" style="--d:${Math.min(k, 7) * 22}ms"><span class="cb-name">${hl(x.name, q)}</span><span class="cb-meta num">${esc(+(+x.amt).toFixed(2) + ' ' + x.unit)}<i></i>${fmt(x.cal)} kcal</span></button>`).join('')
+    dd.innerHTML = (L.length ? L.map((x,k) => `<button type="button" class="cb-opt" data-ix="${k}" data-pk="${x.id}" style="--d:${Math.min(k, 7) * 22}ms"><span class="cb-name">${hl(x.name, q)}</span><span class="cb-meta num">${esc(+(+x.amt).toFixed(2) + ' ' + uShow(x.unit))}<i></i>${fmt(x.cal)} kcal</span></button>`).join('')
       : `<div class="cb-empty">${all.length ? `No ingredients match “${esc(raw)}”` : 'No ingredients saved yet'}</div>`)
       + `<div class="cb-sep"></div><button type="button" class="cb-opt cb-new" data-ix="${L.length}" data-new="1"><span class="cb-plus">${icon.plus}</span><span class="cb-name">${raw ? `Add “${esc(raw)}” as a new ingredient` : 'New ingredient'}</span></button>`;
     cancelAnimationFrame(dd._raf); place(dd); paint() };
@@ -2308,7 +2309,7 @@ function ingListUI(root, fis, onChange) {
 
 /* ================= INGREDIENTS ================= */
 // an ingredient is the package label: amt + unit (g, ml or ct) = cal (and macros)
-const ingLbl = x => `${+(+x.amt).toFixed(2)} ${x.unit} = ${fmt(x.cal)} kcal`;
+const ingLbl = x => `${+(+x.amt).toFixed(2)} ${uShow(x.unit)} = ${fmt(x.cal)} kcal`;
 const ingFor = (x, used) => { const k = (+used || 0) / (+x.amt || 1); return {cal: x.cal * k, p: (x.p || 0) * k, c: (x.c || 0) * k, f: (x.f || 0) * k} };
 // same ingredient in the shape a saved food has, so recipes can scale it by amount
 const ingAsFood = x => x.unit === 'ct' ? {id: x.id, name: x.name, cal: x.cal, p: x.p, c: x.c, f: x.f, qty: +x.amt, basis: 'serving', lastQ: x.lastUsed}
@@ -2439,8 +2440,8 @@ $('#recList').addEventListener('click', e => {
   if (l) logRecipeSheet(S.recipes.find(r => r.id === l.dataset.rl));
 });
 // ingredients picked from My foods scale with the amount you type: "200 g", "1.5" servings or "10 ct"
-const ingUnit = f => f.basis === '100g' ? (f.uLbl || 'g') : f.qty > 0 ? 'ct' : 'serving';
-const ingDefault = f => f.basis === '100g' ? `${fmt(f.lastG || f.gSize || 100)} ${f.uLbl || 'g'}` : f.qty > 0 ? `${+f.qty} ct` : '1 serving';
+const ingUnit = f => f.basis === '100g' ? (f.uLbl || 'g') : f.qty > 0 ? 'pcs' : 'serving';
+const ingDefault = f => f.basis === '100g' ? `${fmt(f.lastG || f.gSize || 100)} ${f.uLbl || 'g'}` : f.qty > 0 ? `${+f.qty} pcs` : '1 serving';
 const ingScale = (f, amt) => { const a = parseFloat(String(amt).replace(',', '.')); if (!(a > 0)) return null; const k = f.basis === '100g' ? a / 100 : f.qty > 0 ? a / f.qty : a;
   return {cal: Math.round(f.cal * k), p: +((f.p || 0) * k).toFixed(1), c: +((f.c || 0) * k).toFixed(1), f: +((f.f || 0) * k).toFixed(1)} };
 // logMeal: opened from Add food ("Build from ingredients"), logs the meal and can save it as a recipe
@@ -2484,7 +2485,7 @@ function recipeSheet(r, logMeal, conv) {
     box.innerHTML = ings.map((i,n) => { const f = foodOf(i), legacy = !f && +i.cal > 0;
       return `<div class="ingr${f ? ' linked' : ''}${shown.has(i._k) ? '' : ' fresh'}" data-i="${n}">
       <div class="cb"><input class="inp in-name" data-k="name" value="${esc(i.name)}" aria-label="Ingredient" autocomplete="off"><svg class="cb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
-      <label class="amt-box">${f || legacy ? `<input class="inp num" data-k="amt" value="${esc(f ? String(i.amt).replace(/\s*(g|ml|ct|servings?)\s*$/i, '') : i.amt)}" aria-label="Amount"${legacy ? ' readonly' : ''}>${f ? `<em>${unitOf(i)}</em>` : ''}` : ''}</label>
+      <label class="amt-box">${f || legacy ? `<input class="inp num" data-k="amt" value="${esc(f ? String(i.amt).replace(/\s*(g|ml|ct|pcs|servings?)\s*$/i, '') : i.amt)}" aria-label="Amount"${legacy ? ' readonly' : ''}>${f ? `<em>${unitOf(i)}</em>` : ''}` : ''}</label>
       <b class="kc num">${f || legacy ? fmt(i.cal) : ''}</b>
       ${`<button type="button" class="ibtn rm" data-rm="${n}" aria-label="Remove ingredient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`}</div>` }).join('');
     ings.forEach(i => shown.add(i._k)); box.querySelectorAll('.kc').forEach((el, n) => el._v = +ings[n].cal || 0);
@@ -2517,7 +2518,7 @@ function recipeSheet(r, logMeal, conv) {
       dd.addEventListener('click', e => { const o = e.target.closest('.cb-opt'); if (!o) return; const n2 = ddRow, i = ings[n2]; if (o.dataset.new) return newForm(n2); const x = S.ingredients.find(y => y.id === o.dataset.pk); if (x) link(n2, i, ingAsFood(x)) }) }
     else { rowEl = dd._row; dd.classList.add('settled') }
     hi = Math.min(hi, ddL.length);
-    dd.innerHTML = (ddL.length ? ddL.map((x,k) => `<button type="button" class="cb-opt" role="option" data-ix="${k}" data-pk="${x.id}" style="--d:${Math.min(k, 7) * 22}ms"><span class="cb-name">${hl(x.name, q)}</span><span class="cb-meta num">${esc(+(+x.amt).toFixed(2) + ' ' + x.unit)}<i></i>${fmt(x.cal)} kcal</span></button>`).join('')
+    dd.innerHTML = (ddL.length ? ddL.map((x,k) => `<button type="button" class="cb-opt" role="option" data-ix="${k}" data-pk="${x.id}" style="--d:${Math.min(k, 7) * 22}ms"><span class="cb-name">${hl(x.name, q)}</span><span class="cb-meta num">${esc(+(+x.amt).toFixed(2) + ' ' + uShow(x.unit))}<i></i>${fmt(x.cal)} kcal</span></button>`).join('')
         : `<div class="cb-empty">${all.length ? `No ingredients match “${esc(raw)}”` : 'No ingredients saved yet'}</div>`)
       + `<div class="cb-sep"></div><button type="button" class="cb-opt cb-new" role="option" data-ix="${ddL.length}" data-new="1" style="--d:${Math.min(ddL.length, 7) * 22 + 30}ms"><span class="cb-plus">${icon.plus}</span><span class="cb-name">${raw ? `Add “${esc(raw)}” as a new ingredient` : 'New ingredient'}</span></button>`;
     cancelAnimationFrame(dd._raf); ddPlace(dd); ddPaint();
@@ -2717,7 +2718,7 @@ function segPlace(seg, animate) {
   ink.style.opacity = '1';
   if (snap) { void ink.offsetWidth; ink.style.transition = '' }
 }
-const UNIT_NAME = {g: 'Grams', '100g': 'Grams', ml: 'Millilitres', ct: 'Pieces', pc: 'Pieces'}, UNIT_ABBR = {g: 'g', '100g': 'g', ml: 'ml', ct: 'ct', pc: 'ct'};
+const UNIT_NAME = {g: 'Grams', '100g': 'Grams', ml: 'Millilitres', ct: 'Pieces', pc: 'Pieces'}, UNIT_ABBR = {g: 'g', '100g': 'g', ml: 'ml', ct: 'pcs', pc: 'pcs'};
 function unitFix(root) {
   (root.querySelectorAll ? root : document).querySelectorAll('label.field').forEach(lab => {
     const tg = lab.querySelector(':scope > .lbl-row > .unit-tg'), inp = lab.querySelector(':scope > input'); if (!tg || !inp) return;
