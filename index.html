@@ -2718,7 +2718,7 @@ function segPlace(seg, animate) {
   ink.style.opacity = '1';
   if (snap) { void ink.offsetWidth; ink.style.transition = '' }
 }
-const UNIT_NAME = {g: 'Grams', '100g': 'Grams', ml: 'Millilitres', ct: 'Pieces', pc: 'Pieces'}, UNIT_ABBR = {g: 'g', '100g': 'g', ml: 'ml', ct: 'pcs', pc: 'pcs'};
+const UNIT_NAME = {g: 'Grams', '100g': 'Grams', ml: 'Volume', ct: 'Pieces', pc: 'Pieces'}, UNIT_ABBR = {g: 'g', '100g': 'g', ml: 'ml', ct: 'pcs', pc: 'pcs'};
 function unitFix(root) {
   (root.querySelectorAll ? root : document).querySelectorAll('label.field').forEach(lab => {
     const tg = lab.querySelector(':scope > .lbl-row > .unit-tg'), inp = lab.querySelector(':scope > input'); if (!tg || !inp) return;
