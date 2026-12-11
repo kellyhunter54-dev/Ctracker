@@ -561,6 +561,9 @@ details.more[open] summary::before{content:"− "}
 @media (max-width:640px){.ingr{grid-template-columns:minmax(0,1fr) 110px 32px;row-gap:6px}.ingr .cb{grid-column:1/3}.ingr .rm{grid-column:3;grid-row:1}.ingr .amt-box{grid-row:2;grid-column:2}.ingr .kc{grid-row:2;grid-column:1;text-align:left}.ingr.ing-labels{display:none}.ing-new-g{grid-template-columns:1fr 1fr}.ing-new-g .field:first-child{grid-column:1/3}}
 .ing-adds{display:flex;gap:8px;flex-wrap:wrap}
 .rhead.one{grid-template-columns:1fr}
+#sheetBody h3.with-back{display:flex;align-items:center;gap:8px}
+.sheet-back{display:grid;place-items:center;width:34px;height:34px;margin-left:-8px;border-radius:10px;color:var(--mute);flex:none;transition:color .15s,background .15s,transform .2s var(--ease)}
+.sheet-back svg{width:20px;height:20px}.sheet-back:hover{color:var(--ink);background:var(--card2)}.sheet-back:hover svg{transform:translateX(-2px)}.sheet-back svg{transition:transform .2s var(--ease)}
 .add-ing{display:flex;align-items:center;gap:10px;margin:4px 0 6px;padding:8px 10px 8px 6px;border-radius:12px;font-size:14px;font-weight:500;color:var(--acc);transition:background .15s}
 .add-ing:hover,.add-ing:focus-visible{background:var(--acc2);outline:none}
 .add-ing:hover .cb-plus{transform:scale(1.08) rotate(90deg)}
@@ -1155,10 +1158,14 @@ const toast = (msg, undo, label = 'Undo', ms = 4000) => {
 $('#toastBtn').onclick = () => { if (undoFn) { undoFn(); undoFn = null } $('#toast').classList.remove('on') };
 
 /* ---------- sheet ---------- */
-const openSheet = (html, cls = '') => { $('#sheet').classList.toggle('wide', cls === 'wide'); $('#sheetBody').innerHTML = html; $('#scrim').classList.add('on'); $('#sheet').classList.add('on'); setTimeout(() => { const f = $('#sheet [autofocus]'); if (f && matchMedia('(pointer:fine)').matches) f.focus() }, 350) };
+const openSheet = (html, cls = '') => { $('#sheet')._back = null; $('#sheet').classList.toggle('wide', cls === 'wide'); $('#sheetBody').innerHTML = html; $('#scrim').classList.add('on'); $('#sheet').classList.add('on'); setTimeout(() => { const f = $('#sheet [autofocus]'); if (f && matchMedia('(pointer:fine)').matches) f.focus() }, 350) };
 const closeSheet = () => { if ($('#sheet').contains(document.activeElement)) document.activeElement.blur(); $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on') };
 $('#scrim').onclick = closeSheet;
-addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet() });
+addEventListener('keydown', e => { if (e.key === 'Escape') { const bk = $('#sheet').classList.contains('on') && $('#sheet')._back; bk ? bk() : closeSheet() } });
+// a window opened from another window gets a Back arrow (and Esc) that returns to where you were
+const sheetBack = fn => { const sh = $('#sheet'), h = $('#sheetBody h3'); if (!h || !fn) return; sh._back = fn;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'sheet-back'; b.setAttribute('aria-label', 'Back');
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>'; b.onclick = fn; h.prepend(b); h.classList.add('with-back') };
 const confirmSheet = (title, msg, okLabel, fn) => {
   openSheet(`<h3>${esc(title)}</h3><p class="muted" style="margin:-6px 0 18px">${esc(msg)}</p><div class="grid2"><button class="btn ghost" id="cNo">Cancel</button><button class="btn" id="cYes">${esc(okLabel)}</button></div>`);
   $('#cNo').onclick = closeSheet; $('#cYes').onclick = () => { closeSheet(); fn() };
@@ -1375,10 +1382,10 @@ function foodSheet(en) {
   let meal = en.meal || mealFor();
   $('#fBuild').onclick = () => {
     if (!editing) return setSrc('ings');
-    const rc = S.recipes.find(x => x.id === en.recipe); if (rc) return recipeSheet(rc);
+    const rc = S.recipes.find(x => x.id === en.recipe); if (rc) return recipeSheet(rc, null, null), sheetBack(() => foodSheet(en));
     const sf = S.foods.find(x => x.id === en.food) || S.foods.find(x => x.name.toLowerCase() === en.name.toLowerCase());
     const past = sf ? linkedEntries('food', sf) : linkedEntries('food', {id: '-', name: en.name});
-    recipeSheet({name: sf ? sf.name : en.name, servings: 1, ingredients: sf ? foodIngs(sf) : undefined}, null, {food: sf || null, past});
+    recipeSheet({name: sf ? sf.name : en.name, servings: 1, ingredients: sf ? foodIngs(sf) : undefined}, null, {food: sf || null, past, back: () => foodSheet(en)});
   };
   $('#fMeal').onclick = e => { const b = e.target.closest('button'); if (!b) return; meal = b.dataset.m; $$('#fMeal button').forEach(x => x.classList.toggle('on', x === b)); hint() };
   const hint = () => {};
@@ -1491,7 +1498,7 @@ function foodSheet(en) {
   $('#fIQ').addEventListener('input', drawI);
   $('#fIQ').addEventListener('keydown', e => { if (e.key === 'Enter' && iSel.size) { e.preventDefault(); $('#iNext').click() } });
   $('#iClear').onclick = () => { iSel.clear(); drawI() };
-  $('#fINew').onclick = () => { const keep = [...iSel], m = meal; ingSheet({name: $('#fIQ').value.trim()}, it => foodSheet({meal: m, _tab: 'ings', _sel: keep.concat(it.id)})) };
+  $('#fINew').onclick = () => { const keep = [...iSel], m = meal; ingSheet({name: $('#fIQ').value.trim()}, it => foodSheet({meal: m, _tab: 'ings', _sel: keep.concat(it.id)}), () => foodSheet({meal: m, _tab: 'ings', _sel: keep})) };
   // step 2
   const used = {};
   const mixRows = () => [...iSel].map(id => S.ingredients.find(x => x.id === id)).filter(Boolean);
@@ -2296,7 +2303,7 @@ function renderIngs() {
 $('#ingQ').addEventListener('input', renderIngs);
 $('#newIng').onclick = () => ingSheet({});
 $('#ingList').addEventListener('click', e => { const li = e.target.closest('[data-ie]'); if (li) ingSheet(S.ingredients.find(x => x.id === li.dataset.ie)) });
-function ingSheet(x, after) {
+function ingSheet(x, after, back) {
   const editing = !!x.id; let unit = x.unit || 'g';
   openSheet(`<h3>${editing ? 'Edit ingredient' : 'New ingredient'}</h3><form id="igForm" autocomplete="off">
     <label class="field"><span>Name</span><input class="inp" id="igN" required value="${esc(x.name || '')}" autofocus></label>
@@ -2305,6 +2312,7 @@ function ingSheet(x, after) {
     <label class="field"><span>Calories</span><input class="inp num" id="igC" type="number" inputmode="decimal" step="any" min="0" required value="${esc(x.cal ?? '')}"></label></div>
     <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" id="igP" type="number" inputmode="decimal" step="any" min="0" value="${esc(x.p || '')}"></label><label class="field"><span>Carbs g</span><input class="inp num" id="igCa" type="number" inputmode="decimal" step="any" min="0" value="${esc(x.c || '')}"></label><label class="field"><span>Fat g</span><input class="inp num" id="igF" type="number" inputmode="decimal" step="any" min="0" value="${esc(x.f || '')}"></label></div>
     <button class="btn" type="submit">${after ? 'Save and add' : 'Save'}</button>${editing ? '<button class="btn danger" type="button" id="igDel" style="margin-top:6px">Delete</button>' : ''}</form>`);
+  sheetBack(back);
   const setU = u => { unit = u; $$('#igU button').forEach(b => b.classList.toggle('on', b.dataset.u === u)) }; setU(unit);
   $('#igU').onclick = e => { e.preventDefault(); const b = e.target.closest('[data-u]'); if (b) setU(b.dataset.u) };
   $('#igForm').onsubmit = e => { e.preventDefault();
@@ -2355,7 +2363,7 @@ function savedFoodSheet(f) {
   $('#sfB').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v === 'amt' ? '100g' : 'serving'; if ((v === 'serving') === (basis === 'serving')) return; setB(v, true); if (v !== 'serving') $('#sfQ').focus() };
   $('#sfUnit').onclick = e => { e.preventDefault(); const b = e.target.closest('[data-u]'); if (b && b.dataset.u !== basis) setB(b.dataset.u) };
   setB(basis);
-  if ($('#sfBuild')) $('#sfBuild').onclick = () => recipeSheet({name: f.name, servings: 1, ingredients: foodIngs(f)}, null, {food: f, past: linkedEntries('food', f)});
+  if ($('#sfBuild')) $('#sfBuild').onclick = () => recipeSheet({name: f.name, servings: 1, ingredients: foodIngs(f)}, null, {food: f, past: linkedEntries('food', f), back: () => savedFoodSheet(f)});
   const fiUI = hasI ? ingListUI($('#sfForm .fi-box'), fis) : null;
   $('#sfForm').onsubmit = e => { e.preventDefault();
     if (hasI) { fiUI.commit(); // calories come from the ingredients
@@ -2418,6 +2426,7 @@ const ingScale = (f, amt) => { const a = parseFloat(String(amt).replace(',', '.'
 // conv: ingredients for one of My foods ({food, past}): the food stays in My foods, its calories come from the ingredients,
 // and past entries can be updated. Recipes are for bigger dishes with instructions.
 function recipeSheet(r, logMeal, conv) {
+  const backFn = conv && conv.back;
   const editing = !!r.id, blank = () => ({name:'', amt:'', cal:'', p:'', c:'', f:''}), logM = !!logMeal;
   let meal = logMeal || mealFor();
   const ings = (r.ingredients || []).map(i => ({...i}));
@@ -2439,6 +2448,7 @@ function recipeSheet(r, logMeal, conv) {
     <button class="btn" type="submit">${logM ? 'Add to log' : conv ? 'Save' : editing ? 'Save changes' : 'Save recipe'}</button>
     ${editing && !conv ? `<button class="btn ghost" type="button" id="rToFood" style="margin-top:6px">Move to My foods</button><button class="btn danger" type="button" id="rDel" style="margin-top:6px">Delete recipe</button>` : ''}
   </form>`, 'wide');
+  sheetBack(backFn);
   const box = $('#ings');
   const wv = () => $('#rW') ? +$('#rW').value : 0, ate = () => $('#rAte') ? (+$('#rAte').value || 1) : 1;
   const totals = () => { const {t, per} = rTotals({ingredients: ings, servings: +$('#rS').value || 1}), w = wv(); tween($('#rTot'), t.cal); $('#rPer').textContent = logM ? fmt(per.cal * ate()) + ' kcal' : fmt(per.cal) + ' kcal' + (w > 0 ? ` · ${fmt(t.cal * 100 / w)} / 100 g` : '') };
