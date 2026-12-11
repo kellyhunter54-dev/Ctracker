@@ -538,6 +538,13 @@ details.more[open] summary::before{content:"− "}
 .fi-row .fi-ed:hover{color:var(--acc)}.fi-row .fi-rm:hover{color:var(--over)}
 .fi-row.editing{color:var(--ink)}.fi-row.editing .fi-ed{color:var(--acc)}
 .fi-amt{position:relative;display:block;width:110px;animation:optIn .2s var(--ease)}
+.fi-row.fresh{animation:rowIn .3s var(--ease) both}
+.fi-pick{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:8px;align-items:center;margin:6px 0 4px;animation:rowIn .25s var(--ease) both}
+.fi-pick .inp{height:42px;border-radius:11px;padding:0 38px 0 12px;background:var(--card);border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 14%,transparent)}
+.fi-pick .cb-chev{color:var(--acc)}
+.fi-pick .fi-cancel{width:32px;height:42px;color:var(--faint)}.fi-pick .fi-cancel:hover{color:var(--over)}.fi-pick .fi-cancel svg{width:16px;height:16px}
+.fi-addwrap .ing-new{margin:8px 0 6px;background:var(--card)}
+.fi-addwrap .ing-new .inp{background:var(--card2)}
 .fi-amt .inp{height:34px;border-radius:9px;padding:0 30px 0 10px;text-align:right;font-size:14px;-moz-appearance:textfield;appearance:textfield}
 .fi-amt .inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .fi-amt em{position:absolute;right:10px;top:0;height:34px;display:flex;align-items:center;font-style:normal;font-size:12px;color:var(--mute);pointer-events:none}
@@ -1258,6 +1265,8 @@ const foodIngs = f => {
 const BUILD_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M18 15v6M15 18h6"/></svg>';
 function foodSheet(en) {
   const editing = !!en.id, s = en.servings || 1;
+  // a logged meal made from ingredients: its calories come from the list (this entry's own amounts, else the saved food's)
+  const enFood = editing && S.foods.find(x => x.id === en.food), eIngs = editing ? ((en.ings && en.ings.length ? en.ings : foodIngs(enFood)) || []).map(i => ({...i})) : [], hasI = eIngs.length > 0;
   let mode = en.g > 0 ? 'g' : en.pu ? 'pc' : 'srv';
   const div = en.g > 0 ? en.g / 100 : s;
   // grams entries keep per-100 g values; the form shows them per serving of the label's size (e.g. 85 g)
@@ -1285,7 +1294,9 @@ function foodSheet(en) {
     <div class="mx-acts"><button type="button" class="btn ghost" id="mxBack">Back</button><button type="button" class="btn" id="mxAdd">Add to log</button></div>
   </div>
   <form id="fForm" autocomplete="off">
-    <label class="field"><span>Food</span><input class="inp" id="fName" required value="${esc(en.name || '')}" placeholder="e.g. Greek yogurt" autofocus></label>
+    <label class="field"><span>Food</span><input class="inp" id="fName" required value="${esc(en.name || '')}" autofocus></label>
+    ${hasI ? ingBoxHtml() + (enFood ? `<label class="chk"><input type="checkbox" id="fIngFood"> Also change ${esc(enFood.name)} in My foods</label>` : '') : ''}
+    <div id="fManual"${hasI ? ' hidden' : ''}>
     <div class="seg mode-seg" id="fMode"><button type="button" data-v="srv">Servings</button><button type="button" data-v="amt">Amount</button></div>
     <div class="grid2" id="amtGrid">
       <label class="field" id="pcRow" hidden><span id="lSize" class="lbl-row">Serving size<span class="unit-tg" id="fUnit"><button type="button" data-u="g">g</button><button type="button" data-u="pc">ct</button></span></span><input class="inp num" id="fPq" type="number" inputmode="decimal" step="any" min="0.1" value="${en.g > 0 ? (en.gs || 100) : en.ps || ''}"></label>
@@ -1296,7 +1307,8 @@ function foodSheet(en) {
       <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" id="fP" type="number" inputmode="decimal" step="any" min="0" value="${per('p')}"></label><label class="field"><span>Carbs g</span><input class="inp num" id="fC" type="number" inputmode="decimal" step="any" min="0" value="${per('c')}"></label><label class="field"><span>Fat g</span><input class="inp num" id="fF" type="number" inputmode="decimal" step="any" min="0" value="${per('f')}"></label></div>
     </details>
     ${editing ? '' : `<label class="chk"><input type="checkbox" id="fSave"> Save to My foods</label>`}
-    <button type="button" class="build-btn" id="fBuild">${BUILD_IC}${editing && (S.recipes.some(x => x.id === en.recipe) || foodIngs(S.foods.find(x => x.id === en.food))) ? 'Edit ingredients' : 'Build from ingredients'}</button>
+    <button type="button" class="build-btn" id="fBuild">${BUILD_IC}${editing && S.recipes.some(x => x.id === en.recipe) ? 'Edit ingredients' : 'Build from ingredients'}</button>
+    </div>
     <div class="preview"><span>Total <small class="left-today" id="fLeft"></small></span><b class="num" id="fTot">0 kcal</b></div>
     <button class="btn" type="submit">${editing ? 'Save changes' : 'Add to log'}</button>
     ${editing ? `<button class="btn danger" type="button" id="fDel" style="margin-top:6px">Delete entry</button>` : ''}
@@ -1333,6 +1345,10 @@ function foodSheet(en) {
     upd();
   };
   // Amount = serving size + calories per serving + amount ate, in grams (g) or a count (ct)
+  // ingredient meals: keep the hidden calorie fields in step with the list, so saving works exactly like a normal entry
+  let eUI = null;
+  if (hasI) { if (mode !== 'srv') setMode('srv', 1); $('#fSrv').value = 1;
+    eUI = ingListUI($('#fForm .fi-box'), eIngs, t => { $('#fCal').value = +t.cal.toFixed(2); $('#fP').value = +t.p.toFixed(2); $('#fC').value = +t.c.toFixed(2); $('#fF').value = +t.f.toFixed(2); upd() }) }
   $('#fMode').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v === 'amt' ? 'g' : 'srv'; if ((v === 'srv') === (mode === 'srv')) return; if (v !== 'srv') $('#fPq').value = ''; setMode(v, v === 'srv' ? 1 : ''); $(v === 'srv' ? '#fSrv' : '#fPq').focus() };
   $('#fUnit').onclick = e => { e.preventDefault(); const b = e.target.closest('[data-u]'); if (b && b.dataset.u !== mode) setMode(b.dataset.u); $('#fPq').focus() };
   ['#fCal','#fSrv'].forEach(i => $(i).addEventListener('input', upd));
@@ -1480,14 +1496,20 @@ function foodSheet(en) {
     else if (editing && en.food && S.foods.some(x => x.id === en.food)) item.food = en.food; // renamed entry: still the same food
     else if (editing && en.recipe && S.recipes.some(x => x.id === en.recipe)) item.recipe = en.recipe;
     if (editing && en.mix) item.mix = en.mix;
+    if (eUI) item.ings = eUI.list();
     return item;
   };
   $('#fForm').onsubmit = e => {
     e.preventDefault();
-    const item = buildItem(); if (!item) return; const name = item.name;
+    if (eUI) eUI.commit();
+    const old = structuredClone(S), item = buildItem(); if (!item) return; const name = item.name;
     const k = key(cur), d = ensureDay(k);
     if (editing) d.entries = d.entries.map(x => x.id === en.id ? item : x); else d.entries.push(item);
-    save(); closeSheet(); renderToday(); toast(editing ? 'Updated' : `Added ${name}`);
+    let alsoFood = false;
+    if (eUI && enFood && $('#fIngFood') && $('#fIngFood').checked) { // carry these amounts over to the saved food too
+      const t = eUI.totals(), kk = enFood.basis === '100g' ? 100 / (+enFood.gSize || 100) : 1;
+      S.foods = S.foods.map(x => x.id === enFood.id ? {...x, ingredients: eUI.list(), cal: t.cal * kk, p: t.p * kk, c: t.c * kk, f: t.f * kk} : x); item.food = enFood.id; delete item.ings; alsoFood = true }
+    save(); closeSheet(); renderToday(); toast(editing ? (alsoFood ? `Updated, and ${enFood.name} in My foods` : 'Updated') : `Added ${name}`, editing ? () => { S = old; save(); route() } : null);
   };
   if (editing) $('#fDel').onclick = () => {
     const k = key(cur), d = ensureDay(k), idx = d.entries.findIndex(x => x.id === en.id), [rm] = d.entries.splice(idx, 1);
@@ -2103,6 +2125,92 @@ addEventListener('scroll', () => $('#cmPop').classList.remove('on'), {passive:tr
 $('#cmNext').onclick = () => { if (cmOff < 0) { cmOff++; renderCal() } };
 $('#cmToday').onclick = () => { cmOff = 0; renderCal() };
 
+
+/* ===== shared "Made from" ingredient list (My foods editor + Diary entry editor) =====
+   grey rows: name, amount, kcal, pencil to change the amount, x to remove; "Add an ingredient" picks from
+   your Ingredients in a floating list, or defines a new one right there. */
+const ingBoxHtml = () => `<div class="fi-box"><div class="fi-head"><span>Made from</span><b class="num fi-tot" data-u=" kcal">0</b></div><div class="fi-mac num"></div><ul class="fi-list"></ul><div class="fi-addwrap"></div>
+  <button type="button" class="add-ing fi-add"><span class="cb-plus">${icon.plus}</span>Add an ingredient</button></div>`;
+function ingListUI(root, fis, onChange) {
+  const list = root.querySelector('.fi-list'), wrap = root.querySelector('.fi-addwrap'), addB = root.querySelector('.fi-add');
+  const fdOf = i => i.food && ingPool().find(x => x.id === i.food);
+  let edit = -1;
+  const totals = () => { const t = {cal: 0, p: 0, c: 0, f: 0}; fis.forEach(i => ['cal','p','c','f'].forEach(k => t[k] += +i[k] || 0)); return t };
+  const draw = () => {
+    list.innerHTML = fis.map((i, n) => { const fd = fdOf(i), v = fd ? ingScale(fd, i.amt) : null; if (v) Object.assign(i, v);
+      const amtTxt = fd ? `${+(+parseFloat(i.amt)).toFixed(2) || ''} ${ingUnit(fd)}` : (i.amt || '');
+      return `<li class="fi-row${edit === n ? ' editing' : ''}${i._new ? ' fresh' : ''}" data-fi="${n}"><span class="fi-n">${esc(i.name)}</span>
+        ${edit === n ? `<label class="fi-amt"><input class="inp num" type="number" inputmode="decimal" step="any" min="0" value="${esc(+parseFloat(i.amt) || '')}" aria-label="Amount"><em>${fd ? ingUnit(fd) : ''}</em></label>` : `<span class="fi-a num">${esc(amtTxt)}</span>`}
+        <span class="fi-k num">${fmt(i.cal)} kcal</span>
+        ${fd ? `<button type="button" class="ibtn fi-ed" data-fe="${n}" aria-label="Change amount">${edit === n ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : icon.edit}</button>` : '<span></span>'}
+        <button type="button" class="ibtn fi-rm" data-fx="${n}" aria-label="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>` }).join('');
+    fis.forEach(i => delete i._new);
+    const t = totals(); tween(root.querySelector('.fi-tot'), t.cal); root.querySelector('.fi-mac').innerHTML = t.p || t.c || t.f ? macroHtml(t.p, t.c, t.f, true) : '';
+    const inp = list.querySelector('.fi-amt input'); if (inp) { inp.focus(); inp.select() }
+    onChange && onChange(t);
+  };
+  const commit = () => { if (edit < 0) return; const inp = list.querySelector('.fi-amt input'); if (inp && +inp.value > 0) fis[edit].amt = String(+inp.value); edit = -1; draw() };
+  list.addEventListener('click', e => { const ed = e.target.closest('[data-fe]'), rm = e.target.closest('[data-fx]');
+    if (ed) { const n = +ed.dataset.fe; if (edit === n) commit(); else { commit(); edit = n; draw() } }
+    else if (rm) { if (fis.length === 1) { toast('Keep at least one ingredient'); return } rm.closest('.fi-row').classList.add('leaving'); setTimeout(() => { fis.splice(+rm.dataset.fx, 1); edit = -1; draw() }, 200) } });
+  list.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit() } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); edit = -1; draw() } });
+  list.addEventListener('input', e => { if (!e.target.closest('.fi-amt')) return; const fd = fdOf(fis[edit]), v = fd && ingScale(fd, e.target.value); if (!v) return;
+    e.target.closest('.fi-row').querySelector('.fi-k').textContent = fmt(v.cal) + ' kcal'; const t = totals(); t.cal += v.cal - (+fis[edit].cal || 0); tween(root.querySelector('.fi-tot'), t.cal);
+    if (onChange) { const t2 = {...totals()}; ['cal','p','c','f'].forEach(k => t2[k] += v[k] - (+fis[edit][k] || 0)); onChange(t2) } });
+  list.addEventListener('focusout', e => { if (e.target.closest('.fi-amt')) setTimeout(() => { if (!list.contains(document.activeElement)) commit() }, 120) });
+  // ---- add: box + floating list of your Ingredients
+  let dd = null, hi = 0, L = [];
+  const ddClose = now => { if (!dd) return; const el = dd; dd = null; cancelAnimationFrame(el._raf); if (now === true) el.remove(); else { el.classList.add('out'); setTimeout(() => el.remove(), 150) } };
+  const place = el => { const a = wrap.querySelector('.cb'); if (!a || !document.body.contains(a)) { el.remove(); if (dd === el) dd = null; return }
+    const r = a.getBoundingClientRect(), h = el.offsetHeight, below = innerHeight - r.bottom - 12, up = below < Math.min(h, 220) && r.top > below;
+    el.classList.toggle('up', up); el.style.left = r.left + 'px'; el.style.width = r.width + 'px'; el.style.top = (up ? r.top - h - 8 : r.bottom + 8) + 'px'; el.style.maxHeight = Math.max(160, Math.min(296, (up ? r.top : below) - 8)) + 'px';
+    el._raf = requestAnimationFrame(() => place(el)) };
+  const paint = () => { if (!dd) return; dd.querySelectorAll('.cb-opt').forEach(o => o.classList.toggle('hi', +o.dataset.ix === hi)); dd.querySelector('.cb-opt.hi')?.scrollIntoView({block: 'nearest'}) };
+  const hl = (name, q) => { const k = q ? name.toLowerCase().indexOf(q) : -1; return k < 0 ? esc(name) : esc(name.slice(0, k)) + '<mark>' + esc(name.slice(k, k + q.length)) + '</mark>' + esc(name.slice(k + q.length)) };
+  const open = () => { const inp = wrap.querySelector('.cb input'); if (!inp) return; const raw = inp.value.trim(), q = raw.toLowerCase(), all = S.ingredients || [];
+    L = all.filter(x => !q || x.name.toLowerCase().includes(q)).sort((a,b) => (q ? (a.name.toLowerCase().startsWith(q) ? 0 : 1) - (b.name.toLowerCase().startsWith(q) ? 0 : 1) : 0) || (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name));
+    const fresh = !dd;
+    if (fresh) { dd = document.createElement('div'); dd.className = 'cb-dd'; document.body.appendChild(dd); hi = 0;
+      dd.addEventListener('mousedown', e => e.preventDefault());
+      dd.addEventListener('mouseover', e => { const o = e.target.closest('.cb-opt'); if (o && +o.dataset.ix !== hi) { hi = +o.dataset.ix; paint() } });
+      dd.addEventListener('click', e => { const o = e.target.closest('.cb-opt'); if (!o) return; if (o.dataset.new) newForm(); else pick(S.ingredients.find(y => y.id === o.dataset.pk)) }) }
+    else dd.classList.add('settled');
+    hi = Math.min(hi, L.length);
+    dd.innerHTML = (L.length ? L.map((x,k) => `<button type="button" class="cb-opt" data-ix="${k}" data-pk="${x.id}" style="--d:${Math.min(k, 7) * 22}ms"><span class="cb-name">${hl(x.name, q)}</span><span class="cb-meta num">${esc(+(+x.amt).toFixed(2) + ' ' + x.unit)}<i></i>${fmt(x.cal)} kcal</span></button>`).join('')
+      : `<div class="cb-empty">${all.length ? `No ingredients match “${esc(raw)}”` : 'No ingredients saved yet'}</div>`)
+      + `<div class="cb-sep"></div><button type="button" class="cb-opt cb-new" data-ix="${L.length}" data-new="1"><span class="cb-plus">${icon.plus}</span><span class="cb-name">${raw ? `Add “${esc(raw)}” as a new ingredient` : 'New ingredient'}</span></button>`;
+    cancelAnimationFrame(dd._raf); place(dd); paint() };
+  const closeAdd = () => { ddClose(true); wrap.innerHTML = ''; addB.hidden = false };
+  const pick = x => { if (!x) return; ddClose(true); const fd = ingAsFood(x); fis.push({name: x.name, amt: String(parseFloat(ingDefault(fd)) || 1), food: x.id, _new: true}); x.uses = (x.uses || 0); wrap.innerHTML = ''; addB.hidden = false; edit = fis.length - 1; draw() };
+  const newForm = () => { const raw = wrap.querySelector('.cb input')?.value.trim() || ''; ddClose(true); let unit = 'g';
+    wrap.innerHTML = `<div class="ing-new"><div class="ing-new-t">New ingredient <span class="muted">· what the package says</span></div>
+      <div class="ing-new-g"><label class="field"><span>Name</span><input class="inp" data-n="name" value="${esc(raw)}"></label>
+      <label class="field"><span class="lbl-row">Serving size<span class="unit-tg">${['g','ml','ct'].map(u => `<button type="button" data-u="${u}" class="${u === unit ? 'on' : ''}">${u}</button>`).join('')}</span></span><input class="inp num" data-n="amt" type="number" inputmode="decimal" step="any" min="0"></label>
+      <label class="field"><span>Calories</span><input class="inp num" data-n="cal" type="number" inputmode="decimal" step="any" min="0"></label></div>
+      <div class="grid3"><label class="field"><span>Protein g</span><input class="inp num" data-n="p" type="number" inputmode="decimal" step="any" min="0"></label><label class="field"><span>Carbs g</span><input class="inp num" data-n="c" type="number" inputmode="decimal" step="any" min="0"></label><label class="field"><span>Fat g</span><input class="inp num" data-n="f" type="number" inputmode="decimal" step="any" min="0"></label></div>
+      <div class="mx-acts"><button type="button" class="btn ghost" data-n="cancel">Cancel</button><button type="button" class="btn" data-n="save">Save ingredient</button></div></div>`;
+    const fm = wrap.firstElementChild, v = k => fm.querySelector(`[data-n=${k}]`); (raw ? v('amt') : v('name')).focus();
+    fm.querySelector('.unit-tg').onclick = e => { const b = e.target.closest('[data-u]'); if (!b) return; unit = b.dataset.u; fm.querySelectorAll('.unit-tg button').forEach(x => x.classList.toggle('on', x === b)) };
+    fm.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); v('save').click() } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); v('cancel').click() } });
+    v('cancel').onclick = () => { fm.classList.add('out'); setTimeout(closeAdd, 170) };
+    v('save').onclick = () => { const item = {id: uid(), name: v('name').value.trim(), amt: +v('amt').value, unit, cal: +v('cal').value || 0, p: +v('p').value || 0, c: +v('c').value || 0, f: +v('f').value || 0, uses: 0};
+      if (!item.name) { toast('Give it a name'); v('name').focus(); return } if (!(item.amt > 0)) { toast('Enter the serving size from the package'); v('amt').focus(); return } if (!v('cal').value) { toast('Enter the calories for that serving'); v('cal').focus(); return }
+      S.ingredients = (S.ingredients || []).concat(item); save(); toast(`Saved ${item.name} to Ingredients`); pick(item) } };
+  addB.onclick = () => { commit(); addB.hidden = true;
+    wrap.innerHTML = `<div class="fi-pick"><div class="cb"><input class="inp" autocomplete="off" aria-label="Ingredient"><svg class="cb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div><button type="button" class="ibtn fi-cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+    const inp = wrap.querySelector('.cb input'); wrap.querySelector('.fi-pick').classList.add('open'); inp.focus(); open();
+    inp.addEventListener('input', () => { hi = 0; open() });
+    inp.addEventListener('focus', () => { if (!dd) open() });
+    inp.addEventListener('blur', () => setTimeout(() => { if (dd && !dd.matches(':hover') && document.activeElement !== inp) ddClose() }, 150));
+    inp.addEventListener('keydown', e => { if (!dd && e.key === 'ArrowDown') { e.preventDefault(); open(); return } if (!dd) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(hi + 1, L.length); paint() } else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(hi - 1, 0); paint() }
+      else if (e.key === 'Enter') { e.preventDefault(); hi < L.length ? pick(L[hi]) : newForm() } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAdd() } });
+    wrap.querySelector('.cb-chev').onclick = () => dd ? ddClose() : (inp.focus(), open());
+    wrap.querySelector('.fi-cancel').onclick = closeAdd };
+  draw();
+  return {commit, totals, list: () => fis.map(({_k, _new, ...i}) => i)};
+}
+
 /* ================= INGREDIENTS ================= */
 // an ingredient is the package label: amt + unit (g, ml or ct) = cal (and macros)
 const ingLbl = x => `${+(+x.amt).toFixed(2)} ${x.unit} = ${fmt(x.cal)} kcal`;
@@ -2164,8 +2272,7 @@ function savedFoodSheet(f) {
   const sfk = f.basis === '100g' ? (f.gSize || 100) / 100 : 1, sfv = v => v ? +(v * sfk).toFixed(1) : ''; // grams foods are stored per 100 g, shown per serving
   openSheet(`<h3>${editing ? 'Edit saved food' : 'New saved food'}</h3><form id="sfForm" autocomplete="off">
     <label class="field"><span>Name</span><input class="inp" id="sfN" required value="${esc(f.name || '')}" autofocus></label>
-    ${hasI ? `<div class="fi-box"><div class="fi-head"><span>Made from</span><b class="num" id="fiTot"></b></div><div class="fi-mac num" id="fiMac"></div><ul class="fi-list" id="fiList"></ul>
-      <button type="button" class="add-ing" id="fiAdd"><span class="cb-plus">${icon.plus}</span>Add an ingredient</button></div>` : ''}
+    ${hasI ? ingBoxHtml() : ''}
     <div id="sfManual"${hasI ? ' hidden' : ''}>
     <div class="seg mode-seg" id="sfB"><button type="button" data-v="serving">Servings</button><button type="button" data-v="amt">Amount</button></div>
     <div class="grid2" style="align-items:end"><label class="field" id="sfPc"><span id="sfLQ" class="lbl-row">Serving size<span class="unit-tg" id="sfUnit"><button type="button" data-u="100g">g</button><button type="button" data-u="pc">ct</button></span></span><input class="inp num" id="sfQ" type="number" inputmode="decimal" step="any" min="0.1" value="${f.basis === '100g' ? +(+(f.gSize || 100)).toFixed(1) : f.qty || ''}"></label>
@@ -2181,36 +2288,11 @@ function savedFoodSheet(f) {
   $('#sfUnit').onclick = e => { e.preventDefault(); const b = e.target.closest('[data-u]'); if (b && b.dataset.u !== basis) setB(b.dataset.u) };
   setB(basis);
   if ($('#sfBuild')) $('#sfBuild').onclick = () => recipeSheet({name: f.name, servings: 1, ingredients: foodIngs(f)}, null, {food: f, past: linkedEntries('food', f)});
-  // ingredient list: grey rows, pencil to change an amount right here
-  let fiEdit = -1;
-  const fiDraw = () => {
-    if (!hasI) return; let t = {cal: 0, p: 0, c: 0, f: 0};
-    $('#fiList').innerHTML = fis.map((i, n) => { const fd = fiFood(i), v = fd ? ingScale(fd, i.amt) : null; if (v) Object.assign(i, v); ['cal','p','c','f'].forEach(k => t[k] += +i[k] || 0);
-      const amtTxt = fd ? `${+parseFloat(i.amt).toFixed(2) || ''} ${ingUnit(fd)}` : (i.amt || '');
-      return `<li class="fi-row${fiEdit === n ? ' editing' : ''}" data-fi="${n}"><span class="fi-n">${esc(i.name)}</span>
-        ${fiEdit === n ? `<label class="fi-amt"><input class="inp num" type="number" inputmode="decimal" step="any" min="0" value="${esc(+parseFloat(i.amt) || '')}"><em>${fd ? ingUnit(fd) : ''}</em></label>` : `<span class="fi-a num">${esc(amtTxt)}</span>`}
-        <span class="fi-k num">${fmt(i.cal)} kcal</span>
-        ${fd ? `<button type="button" class="ibtn fi-ed" data-fe="${n}" aria-label="Change amount">${fiEdit === n ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : icon.edit}</button>` : '<span></span>'}
-        <button type="button" class="ibtn fi-rm" data-fx="${n}" aria-label="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>` }).join('');
-    tween($('#fiTot'), t.cal); $('#fiTot').dataset.u = ' kcal'; $('#fiMac').innerHTML = t.p || t.c || t.f ? macroHtml(t.p, t.c, t.f, true) : '';
-    const inp = $('#fiList .fi-amt input'); if (inp) { inp.focus(); inp.select() }
-  };
-  const fiCommit = () => { if (fiEdit < 0) return; const inp = $('#fiList .fi-amt input'); if (inp && +inp.value > 0) fis[fiEdit].amt = String(+inp.value); fiEdit = -1; fiDraw() };
-  if (hasI) {
-    fiDraw();
-    $('#fiList').addEventListener('click', e => { const ed = e.target.closest('[data-fe]'), rm = e.target.closest('[data-fx]');
-      if (ed) { const n = +ed.dataset.fe; if (fiEdit === n) fiCommit(); else { fiCommit(); fiEdit = n; fiDraw() } }
-      else if (rm) { if (fis.length === 1) { toast('A food made from ingredients needs at least one'); return } const row = rm.closest('.fi-row'); row.classList.add('leaving'); setTimeout(() => { fis.splice(+rm.dataset.fx, 1); fiEdit = -1; fiDraw() }, 200) } });
-    $('#fiList').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fiCommit() } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fiEdit = -1; fiDraw() } });
-    $('#fiList').addEventListener('input', e => { if (!e.target.closest('.fi-amt')) return; const n = fiEdit, fd = fiFood(fis[n]), v = fd && ingScale(fd, e.target.value); if (v) { const row = e.target.closest('.fi-row'); row.querySelector('.fi-k').textContent = fmt(v.cal) + ' kcal';
-      let tc = 0; fis.forEach((x, k) => tc += k === n ? v.cal : +x.cal || 0); tween($('#fiTot'), tc) } });
-    $('#fiList').addEventListener('focusout', e => { if (e.target.closest('.fi-amt')) setTimeout(() => { if (!$('#fiList').contains(document.activeElement)) fiCommit() }, 120) });
-    $('#fiAdd').onclick = () => { fiCommit(); recipeSheet({name: $('#sfN').value.trim() || f.name, servings: 1, ingredients: fis}, null, {food: f, past: linkedEntries('food', f), addNow: true}) };
-  }
+  const fiUI = hasI ? ingListUI($('#sfForm .fi-box'), fis) : null;
   $('#sfForm').onsubmit = e => { e.preventDefault();
-    if (hasI) { fiCommit(); // calories come from the ingredients
-      const old = structuredClone(S), past = linkedEntries('food', f), t = {cal: 0, p: 0, c: 0, f: 0}; fis.forEach(i => ['cal','p','c','f'].forEach(k => t[k] += +i[k] || 0));
-      const k = f.basis === '100g' ? 100 / (+f.gSize || 100) : 1, item = {...f, name: $('#sfN').value.trim() || f.name, ingredients: fis.map(({_k, ...i}) => i), cal: t.cal * k, p: t.p * k, c: t.c * k, f: t.f * k};
+    if (hasI) { fiUI.commit(); // calories come from the ingredients
+      const old = structuredClone(S), past = linkedEntries('food', f), t = fiUI.totals();
+      const k = f.basis === '100g' ? 100 / (+f.gSize || 100) : 1, item = {...f, name: $('#sfN').value.trim() || f.name, ingredients: fiUI.list(), cal: t.cal * k, p: t.p * k, c: t.c * k, f: t.f * k};
       S.foods = S.foods.map(x => x.id === f.id ? item : x);
       const sync = $('#syncPast') && $('#syncPast').checked && past.length;
       if (sync) applyPer(past, 'food', item.id, item.name, item.basis === '100g' ? null : item, item.basis === '100g' ? item : null);
