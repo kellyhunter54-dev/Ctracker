@@ -529,15 +529,30 @@ details.more[open] summary::before{content:"− "}
 .fi-head b{font-size:20px;color:var(--ink);font-weight:700}.fi-head b::after{content:attr(data-u);font-size:12px;color:var(--mute);font-weight:500}
 .fi-mac{text-align:right;font-size:12px;margin:2px 0 6px;min-height:4px}
 .fi-list{list-style:none;margin:4px 0 6px;padding:0}
-.fi-row{display:grid;grid-template-columns:minmax(0,1fr) auto 76px 32px 28px;gap:8px;align-items:center;min-height:42px;padding:2px 0;border-top:1px solid var(--line);color:var(--mute);font-size:14px;transition:opacity .2s,transform .2s}
+.fi-row{border-top:1px solid var(--line);color:var(--mute);font-size:14px;transition:opacity .2s,transform .2s,background .2s}
 .fi-row:first-child{border-top:0}
 .fi-row.leaving{opacity:0;transform:translateX(-10px)}
-.fi-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fi-a{font-size:13px}.fi-k{text-align:right;font-size:13px}
-.fi-row .ibtn{width:30px;height:30px;color:var(--faint);transition:color .15s,background .15s}.fi-row .ibtn svg{width:15px;height:15px}
-.fi-row .fi-ed:hover{color:var(--acc)}.fi-row .fi-rm:hover{color:var(--over)}
-.fi-row.editing{color:var(--ink)}.fi-row.editing .fi-ed{color:var(--acc)}
-.fi-amt{position:relative;display:block;width:110px;animation:optIn .2s var(--ease)}
+.fi-top{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:12px;align-items:center;min-height:52px;padding:6px 0}
+.fi-nm{display:flex;flex-direction:column;min-width:0;gap:1px}
+.fi-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.fi-a{font-size:12px;color:var(--faint)}
+.fi-k{text-align:right;font-size:14px;font-weight:500;color:var(--mute)}.fi-k b{font-weight:500}.fi-k small{font-size:11px;color:var(--faint);font-weight:500}
+.fi-row .fi-ed{width:34px;height:34px;border-radius:10px;color:var(--faint);transition:color .15s,background .15s}.fi-row .fi-ed svg{width:15px;height:15px}
+.fi-row .fi-ed:hover{color:var(--ink);background:var(--card)}
+.fi-row.editing .fi-n{color:var(--ink);font-weight:500}.fi-row.editing .fi-k{color:var(--ink)}
+.fi-row.editing .fi-ed{color:#fff;background:var(--acc)}
+.fi-ex{overflow:hidden;animation:exIn .26s var(--ease) both}
+.fi-row.closing .fi-ex{animation:exOut .19s var(--ease) forwards}
+@keyframes exIn{from{max-height:0;opacity:0}to{max-height:90px;opacity:1}}
+@keyframes exOut{from{max-height:90px;opacity:1}to{max-height:0;opacity:0}}
+.fi-ex-in{display:flex;align-items:center;gap:12px;padding:2px 0 12px}
+.fi-lbl{font-size:12px;color:var(--faint);white-space:nowrap}
+.fi-step{display:flex;align-items:center;gap:6px}
+.fi-sb{width:34px;height:34px;border-radius:10px;background:var(--card);color:var(--ink);font-size:18px;line-height:1;display:grid;place-items:center;transition:background .15s,transform .12s}
+.fi-sb:hover{background:var(--line)}.fi-sb:active{transform:scale(.92)}
+.fi-rm{margin-left:auto;display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;font-size:13px;color:var(--faint);transition:color .15s,background .15s}
+.fi-rm svg{width:15px;height:15px;flex:none}
+@media (max-width:520px){.fi-ex-in .fi-lbl{display:none}.fi-ex-in{gap:8px}.fi-rm{padding:7px 8px}}.fi-rm:hover{color:var(--over);background:color-mix(in srgb,var(--over) 12%,transparent)}
 .fi-row.fresh{animation:rowIn .3s var(--ease) both}
 .fi-pick{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:8px;align-items:center;margin:6px 0 4px;animation:rowIn .25s var(--ease) both}
 .fi-pick .inp{height:42px;border-radius:11px;padding:0 38px 0 12px;background:var(--card);border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 14%,transparent)}
@@ -545,7 +560,8 @@ details.more[open] summary::before{content:"− "}
 .fi-pick .fi-cancel{width:32px;height:42px;color:var(--faint)}.fi-pick .fi-cancel:hover{color:var(--over)}.fi-pick .fi-cancel svg{width:16px;height:16px}
 .fi-addwrap .ing-new{margin:8px 0 6px;background:var(--card)}
 .fi-addwrap .ing-new .inp{background:var(--card2)}
-.fi-amt .inp{height:34px;border-radius:9px;padding:0 30px 0 10px;text-align:right;font-size:14px;-moz-appearance:textfield;appearance:textfield}
+.fi-amt{position:relative;display:block;width:104px}
+.fi-amt .inp{height:34px;border-radius:10px;padding:0 30px 0 10px;text-align:right;font-size:14px;background:var(--card);-moz-appearance:textfield;appearance:textfield}
 .fi-amt .inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .fi-amt em{position:absolute;right:10px;top:0;height:34px;display:flex;align-items:center;font-style:normal;font-size:12px;color:var(--mute);pointer-events:none}
 .pill.acc{background:var(--acc2);color:var(--acc)}
@@ -2138,26 +2154,35 @@ function ingListUI(root, fis, onChange) {
   const totals = () => { const t = {cal: 0, p: 0, c: 0, f: 0}; fis.forEach(i => ['cal','p','c','f'].forEach(k => t[k] += +i[k] || 0)); return t };
   const draw = () => {
     list.innerHTML = fis.map((i, n) => { const fd = fdOf(i), v = fd ? ingScale(fd, i.amt) : null; if (v) Object.assign(i, v);
-      const amtTxt = fd ? `${+(+parseFloat(i.amt)).toFixed(2) || ''} ${ingUnit(fd)}` : (i.amt || '');
-      return `<li class="fi-row${edit === n ? ' editing' : ''}${i._new ? ' fresh' : ''}" data-fi="${n}"><span class="fi-n">${esc(i.name)}</span>
-        ${edit === n ? `<label class="fi-amt"><input class="inp num" type="number" inputmode="decimal" step="any" min="0" value="${esc(+parseFloat(i.amt) || '')}" aria-label="Amount"><em>${fd ? ingUnit(fd) : ''}</em></label>` : `<span class="fi-a num">${esc(amtTxt)}</span>`}
-        <span class="fi-k num">${fmt(i.cal)} kcal</span>
-        ${fd ? `<button type="button" class="ibtn fi-ed" data-fe="${n}" aria-label="Change amount">${edit === n ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : icon.edit}</button>` : '<span></span>'}
-        <button type="button" class="ibtn fi-rm" data-fx="${n}" aria-label="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>` }).join('');
-    fis.forEach(i => delete i._new);
+      const u = fd ? ingUnit(fd) : '', a = +(+parseFloat(i.amt)).toFixed(2), amtTxt = fd ? `${a || ''} ${u}` : (i.amt || ''), ed = edit === n;
+      return `<li class="fi-row${ed ? ' editing' : ''}${i._new ? ' fresh' : ''}" data-fi="${n}">
+        <div class="fi-top"><div class="fi-nm"><span class="fi-n">${esc(i.name)}</span><span class="fi-a num">${esc(amtTxt)}</span></div>
+          <span class="fi-k num"><b>${fmt(i.cal)}</b><small> kcal</small></span>
+          ${fd ? `<button type="button" class="ibtn fi-ed" data-fe="${n}" aria-label="${ed ? 'Done' : 'Edit ' + esc(i.name)}">${ed ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : icon.edit}</button>`
+            : `<button type="button" class="ibtn fi-ed" data-fe="${n}" aria-label="Edit">${ed ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : icon.edit}</button>`}</div>
+        ${ed ? `<div class="fi-ex"><div class="fi-ex-in">
+          ${fd ? `<span class="fi-lbl">Amount used</span><div class="fi-step"><button type="button" class="fi-sb" data-st="-1" aria-label="Less">−</button><label class="fi-amt"><input class="inp num" type="number" inputmode="decimal" step="any" min="0" value="${esc(a || '')}" aria-label="Amount"><em>${u}</em></label><button type="button" class="fi-sb" data-st="1" aria-label="More">+</button></div>` : '<span class="fi-lbl">Typed in by hand</span><span></span>'}
+          <button type="button" class="fi-rm" data-fx="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>Remove</button>
+        </div></div>` : ''}</li>` }).join('');
+    fis.forEach(i => delete i._new); list.querySelectorAll('.fi-k b').forEach((b, n) => b._v = +fis[n].cal || 0);
     const t = totals(); tween(root.querySelector('.fi-tot'), t.cal); root.querySelector('.fi-mac').innerHTML = t.p || t.c || t.f ? macroHtml(t.p, t.c, t.f, true) : '';
     const inp = list.querySelector('.fi-amt input'); if (inp) { inp.focus(); inp.select() }
     onChange && onChange(t);
   };
-  const commit = () => { if (edit < 0) return; const inp = list.querySelector('.fi-amt input'); if (inp && +inp.value > 0) fis[edit].amt = String(+inp.value); edit = -1; draw() };
+  const commit = (then) => { if (edit < 0) { then && then(); return } const inp = list.querySelector('.fi-amt input'); if (inp && +inp.value > 0) fis[edit].amt = String(+inp.value);
+    const row = list.querySelector('.fi-row.editing'); edit = -1; if (row) { row.classList.add('closing'); setTimeout(() => { draw(); then && then() }, 190) } else { draw(); then && then() } };
   list.addEventListener('click', e => { const ed = e.target.closest('[data-fe]'), rm = e.target.closest('[data-fx]');
-    if (ed) { const n = +ed.dataset.fe; if (edit === n) commit(); else { commit(); edit = n; draw() } }
+    const st = e.target.closest('[data-st]');
+    if (st) { const inp = list.querySelector('.fi-amt input'), fd = fdOf(fis[edit]), step = fd && ingUnit(fd) === 'ct' ? 1 : 10, cur0 = +inp.value || 0;
+      inp.value = Math.max(0, +(+st.dataset.st > 0 ? Math.floor(cur0 / step) * step + step : Math.ceil(cur0 / step) * step - step).toFixed(2)) || ''; inp.dispatchEvent(new Event('input', {bubbles: true})); return }
+    if (ed) { const n = +ed.dataset.fe; if (edit === n) commit(); else if (edit >= 0) commit(() => { edit = n; draw() }); else { edit = n; draw() } }
     else if (rm) { if (fis.length === 1) { toast('Keep at least one ingredient'); return } rm.closest('.fi-row').classList.add('leaving'); setTimeout(() => { fis.splice(+rm.dataset.fx, 1); edit = -1; draw() }, 200) } });
   list.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit() } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); edit = -1; draw() } });
   list.addEventListener('input', e => { if (!e.target.closest('.fi-amt')) return; const fd = fdOf(fis[edit]), v = fd && ingScale(fd, e.target.value); if (!v) return;
-    e.target.closest('.fi-row').querySelector('.fi-k').textContent = fmt(v.cal) + ' kcal'; const t = totals(); t.cal += v.cal - (+fis[edit].cal || 0); tween(root.querySelector('.fi-tot'), t.cal);
-    if (onChange) { const t2 = {...totals()}; ['cal','p','c','f'].forEach(k => t2[k] += v[k] - (+fis[edit][k] || 0)); onChange(t2) } });
-  list.addEventListener('focusout', e => { if (e.target.closest('.fi-amt')) setTimeout(() => { if (!list.contains(document.activeElement)) commit() }, 120) });
+    const rw = e.target.closest('.fi-row'); tween(rw.querySelector('.fi-k b'), v.cal); rw.querySelector('.fi-a').textContent = `${+(+e.target.value).toFixed(2)} ${ingUnit(fd)}`; const t = totals(); t.cal += v.cal - (+fis[edit].cal || 0); tween(root.querySelector('.fi-tot'), t.cal);
+    const t2 = {...totals()}; ['cal','p','c','f'].forEach(k => t2[k] += v[k] - (+fis[edit][k] || 0));
+    root.querySelector('.fi-mac').innerHTML = t2.p || t2.c || t2.f ? macroHtml(t2.p, t2.c, t2.f, true) : ''; if (onChange) onChange(t2) });
+  list.addEventListener('focusout', e => { if (e.target.closest('.fi-row.editing')) setTimeout(() => { if (!list.querySelector('.fi-row.editing')?.contains(document.activeElement) && !list.querySelector('.fi-row.editing:hover')) commit() }, 150) });
   // ---- add: box + floating list of your Ingredients
   let dd = null, hi = 0, L = [];
   const ddClose = now => { if (!dd) return; const el = dd; dd = null; cancelAnimationFrame(el._raf); if (now === true) el.remove(); else { el.classList.add('out'); setTimeout(() => el.remove(), 150) } };
