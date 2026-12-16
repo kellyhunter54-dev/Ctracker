@@ -341,7 +341,7 @@ details.more[open] summary::before{content:"− "}
 .cm-d.out{visibility:hidden}
 .cm-d .w{position:absolute;left:4px;right:4px;bottom:7px;text-align:center;font:500 11px/1 "Inter Tight",sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden}
 .cm-d .w small{font-size:9px;opacity:.8}
-.cm-d .w i{font-style:normal;opacity:.4;margin:0 4px}.cm-d .w b{font-weight:600}.cm-d .w b.dn{color:var(--good)}.cm-d .w b.up{color:var(--acc)}
+.cm-d .w i{font-style:normal;opacity:.4;margin:0 4px}.cm-d .w b{font-weight:500}
 .cm-d.wt .k,.cm-d.wt .ks{transform:translateY(-55%)}
 .cm-d.start .w{bottom:14px}.cm-d.start.wt .k,.cm-d.start.wt .ks{transform:translateY(-75%)}
 .cm-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:4px 2px 18px;font-size:13px;color:var(--mute)}
@@ -2209,7 +2209,7 @@ function renderCal() {
       const prevK = Object.keys(S.days).filter(x => x < k && S.days[x].weight != null && isWeighDay(x) && !(startKey() && x < startKey())).sort().pop();
       const pw = prevK ? S.days[prevK].weight : (S.settings.profile || {}).startWeight;
       if (pw) { const ch = +(wt - toUnit(pw)).toFixed(1); if (ch) { wch = `<b class="${ch < 0 ? 'dn' : 'up'}">${ch < 0 ? '−' : '+'}${Math.abs(ch)}</b>`; tip += ` (${ch < 0 ? 'down' : 'up'} ${Math.abs(ch)})` } } }
-    cells.push(`<button class="${cls}" style="${st}" data-k="${k}" aria-label="${esc(tip)}"><span class="n">${d.getDate()}</span><i class="dot"></i><span class="k num">${kc}</span><span class="ks num">${ks}</span>${wt != null ? `<span class="w num">${wt}<small> ${S.settings.unit}</small>${wch ? `<i>|</i>${wch}` : ''}</span>` : ''}</button>`);
+    cells.push(`<button class="${cls}" style="${st}" data-k="${k}" aria-label="${esc(tip)}"><span class="n">${d.getDate()}</span><i class="dot"></i><span class="k num">${kc}</span><span class="ks num">${ks}</span>${wt != null ? `<span class="w num">${wt}${wch ? `<i>|</i>${wch}` : ''}</span>` : ''}</button>`);
   });
   $('#cmGrid').innerHTML = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => `<div class="cm-h">${x}</div>`).join('') + cells.join('');
   const perU = S.settings.unit === 'lb' ? 3500 : 7700;
