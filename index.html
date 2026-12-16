@@ -1357,7 +1357,8 @@ const BUILD_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 function foodSheet(en) {
   const editing = !!en.id, s = en.servings || 1;
   // a logged meal made from ingredients: its calories come from the list (this entry's own amounts, else the saved food's)
-  const enFood = editing && S.foods.find(x => x.id === en.food), eIngs = editing ? ((en.ings && en.ings.length ? en.ings : foodIngs(enFood)) || []).map(i => ({...i})) : [], hasI = eIngs.length > 0;
+  // new entry from a saved food that has ingredients (en._ingFood): same ingredient list, amounts for today
+  const enFood = editing ? S.foods.find(x => x.id === en.food) : en._ingFood || null, eIngs = ((editing ? (en.ings && en.ings.length ? en.ings : foodIngs(enFood)) : en._ingFood ? foodIngs(en._ingFood) : null) || []).map(i => ({...i})), hasI = eIngs.length > 0;
   let mode = en.g > 0 ? 'g' : en.pu ? 'pc' : 'srv', gUnit = en.gu || 'g'; // gUnit: g or ml (both scale the same way)
   const div = en.g > 0 ? en.g / 100 : s;
   // grams entries keep per-100 g values; the form shows them per serving of the label's size (e.g. 85 g)
@@ -1499,7 +1500,8 @@ function foodSheet(en) {
   $('#fBQ').addEventListener('input', drawB);
   $('#fBList').onclick = e => { const li = e.target.closest('[data-b]'); if (!li) return; const f = blist[+li.dataset.b], k = selKey(f);
     if (sel.has(k)) sel.delete(k); else sel.set(k, f); li.classList.toggle('sel', sel.has(k)); drawBar() };
-  const pickOne = f => { fill(f); if (mode === 'srv') $('#fSrv').value = 1; upd(); setSrc('enter'); drawSugg(); const sv = $('#fSrv'); if (matchMedia('(pointer:fine)').matches) { sv.focus(); sv.select() } };
+  const pickOne = f => { if ((foodIngs(f) || []).length) return foodSheet({meal, name: f.name, _ingFood: f});
+    fill(f); if (mode === 'srv') $('#fSrv').value = 1; upd(); setSrc('enter'); drawSugg(); const sv = $('#fSrv'); if (matchMedia('(pointer:fine)').matches) { sv.focus(); sv.select() } };
   $('#pickEdit').onclick = () => { const f = [...sel.values()][0]; sel.clear(); drawBar(); pickOne(f) };
   $('#pickClear').onclick = () => { sel.clear(); drawBar(); $$('#fBList li.sel').forEach(x => x.classList.remove('sel')) };
   $('#pickAdd').onclick = () => {
@@ -1565,6 +1567,7 @@ function foodSheet(en) {
   };
   if (en._tab) setTimeout(() => setSrc(en._tab), 0);
   if (editing) $('#fSrc').hidden = true;
+  if (!editing && en._ingFood) { $('#fSrc').hidden = true; sheetBack(() => foodSheet({meal, _tab: 'foods'})) }
   if (en.prefill) { fill(en.prefill); setTimeout(() => { const a = $('#fSrv'); if (a && matchMedia('(pointer:fine)').matches) { a.focus(); a.select() } }, 360) }
   // builds the log entry from the form (also used to add several picked foods at once, so the math is identical)
   const buildItem = () => {
@@ -2368,6 +2371,7 @@ $('#foodQ').addEventListener('input', renderFoods);
 $('#foodList').addEventListener('click', e => {
   const a = e.target.closest('[data-fa]'), ed = e.target.closest('[data-fe]');
   if (a) { const f = S.foods.find(x => x.id === a.dataset.fa);
+    if ((foodIngs(f) || []).length) { location.hash = 'diary'; setTimeout(() => foodSheet({meal: mealFor(), name: f.name, _ingFood: f}), 60); return }
     if (f.basis === '100g' || f.qty > 0) { location.hash = 'diary'; setTimeout(() => foodSheet({meal: mealFor(), prefill: f}), 60); return }
     const k = key(cur), d = ensureDay(k);
     d.entries.push({id: uid(), name: f.name, cal: Math.round(f.cal), p: f.p||0, c: f.c||0, f: f.f||0, servings: 1, meal: mealFor(), t: Date.now(), food: f.id});
