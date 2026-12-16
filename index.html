@@ -341,6 +341,7 @@ details.more[open] summary::before{content:"− "}
 .cm-d.out{visibility:hidden}
 .cm-d .w{position:absolute;left:4px;right:4px;bottom:7px;text-align:center;font:500 11px/1 "Inter Tight",sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden}
 .cm-d .w small{font-size:9px;opacity:.8}
+.cm-d .w i{font-style:normal;opacity:.4;margin:0 4px}.cm-d .w b{font-weight:600}.cm-d .w b.dn{color:var(--good)}.cm-d .w b.up{color:var(--acc)}
 .cm-d.wt .k,.cm-d.wt .ks{transform:translateY(-55%)}
 .cm-d.start .w{bottom:14px}.cm-d.start.wt .k,.cm-d.start.wt .ks{transform:translateY(-75%)}
 .cm-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:4px 2px 18px;font-size:13px;color:var(--mute)}
@@ -349,7 +350,7 @@ details.more[open] summary::before{content:"− "}
 .cm-legend b{color:var(--ink);font-family:"Inter Tight",sans-serif}
 .bandlbl{display:inline-flex;align-items:center;gap:8px}
 .bandlbl i{width:10px;height:10px;border-radius:3px;display:inline-block}
-@media (max-width:520px){.cm-d .k{display:none}.cm-d .ks{display:block;font-size:11px}.cm-d{padding:6px}.cm-d .dot{display:none}.cm-d .w{font-size:9px;bottom:4px}.cm-d .w small{display:none}.cm-d.wt .ks{transform:translateY(-25%)}.cm-d.start .w{display:none}.cm-d.start.wt .ks{transform:translateY(-30%)}}
+@media (max-width:520px){.cm-d .k{display:none}.cm-d .ks{display:block;font-size:11px}.cm-d{padding:6px}.cm-d .dot{display:none}.cm-d .w{font-size:9px;bottom:4px}.cm-d .w small,.cm-d .w i,.cm-d .w b{display:none}.cm-d.wt .ks{transform:translateY(-25%)}.cm-d.start .w{display:none}.cm-d.start.wt .ks{transform:translateY(-30%)}}
 
 .cm-pop{position:fixed;z-index:40;width:270px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 14px 44px rgb(0 0 0/.18),0 0 0 1px var(--line);pointer-events:none;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .18s,transform .22s var(--ease)}
 .cm-pop.on{opacity:1;transform:none}
@@ -2202,8 +2203,13 @@ function renderCal() {
     if (logged(dd) && !pre) { const n = net(dd), lv = level(n, k), df = dayDef(dd); if (cnt) { counts[lv]++; logged0++; defSum += df } cls += ' lv'; st += `;--c:var(--lv${lv})`; kc = (df >= 0 ? '−' : '+') + fmt(Math.abs(df)); ks = (df >= 0 ? '−' : '+') + kShort(df); tip += ` · ${fmt(n)} kcal · ${LV[lv]}` }
     if (k === key(t)) cls += ' today'; if (fut) cls += ' fut'; if (pre) cls += ' pre'; if (k === startKey()) cls += ' start';
     // weigh-in days show the weight, small, under the number
-    const wt = dd && dd.weight != null && !pre && isWeighDay(k) ? +toUnit(dd.weight).toFixed(1) : null; if (wt != null) { cls += ' wt'; tip += ` · ${wt} ${S.settings.unit}` }
-    cells.push(`<button class="${cls}" style="${st}" data-k="${k}" aria-label="${esc(tip)}"><span class="n">${d.getDate()}</span><i class="dot"></i><span class="k num">${kc}</span><span class="ks num">${ks}</span>${wt != null ? `<span class="w num">${wt}<small> ${S.settings.unit}</small></span>` : ''}</button>`);
+    const wt = dd && dd.weight != null && !pre && isWeighDay(k) ? +toUnit(dd.weight).toFixed(1) : null; let wch = '';
+    if (wt != null) { cls += ' wt'; tip += ` · ${wt} ${S.settings.unit}`;
+      // change since the previous weigh-in (or the start weight)
+      const prevK = Object.keys(S.days).filter(x => x < k && S.days[x].weight != null && isWeighDay(x) && !(startKey() && x < startKey())).sort().pop();
+      const pw = prevK ? S.days[prevK].weight : (S.settings.profile || {}).startWeight;
+      if (pw) { const ch = +(wt - toUnit(pw)).toFixed(1); if (ch) { wch = `<b class="${ch < 0 ? 'dn' : 'up'}">${ch < 0 ? '−' : '+'}${Math.abs(ch)}</b>`; tip += ` (${ch < 0 ? 'down' : 'up'} ${Math.abs(ch)})` } } }
+    cells.push(`<button class="${cls}" style="${st}" data-k="${k}" aria-label="${esc(tip)}"><span class="n">${d.getDate()}</span><i class="dot"></i><span class="k num">${kc}</span><span class="ks num">${ks}</span>${wt != null ? `<span class="w num">${wt}<small> ${S.settings.unit}</small>${wch ? `<i>|</i>${wch}` : ''}</span>` : ''}</button>`);
   });
   $('#cmGrid').innerHTML = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => `<div class="cm-h">${x}</div>`).join('') + cells.join('');
   const perU = S.settings.unit === 'lb' ? 3500 : 7700;
