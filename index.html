@@ -488,9 +488,15 @@ details.more[open] summary::before{content:"− "}
 /* my stats */
 .me-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center}
 .me-day .big2{font-size:clamp(44px,10vw,64px);font-weight:600;line-height:1;color:var(--acc);margin:4px 0}
+.me-goal-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.me-lost{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.me-lost b{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--good);line-height:1}.me-lost b.gain{color:var(--warn,var(--acc))}
+.me-lost span,.me-togo span{font-size:13px;color:var(--mute)}
+.me-togo{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.me-togo b{font-size:15px}
+.me-togo span,.me-ends span{white-space:nowrap}
 .me-track{height:10px;border-radius:99px;background:var(--card2);overflow:hidden;margin:10px 0 8px}
 .me-track i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 60%,var(--card2)),var(--acc));transition:width 1.2s var(--ease)}
 .me-ends{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+@media (max-width:560px){.me-lost b{font-size:24px}.me-lost{gap:2px 6px}.me-ends{flex-wrap:nowrap;font-size:12px}#meNowW{display:none}}
 .me-kpis{margin-top:0}
 .me-duo>.card{margin-bottom:14px}
 .cm-d.pre{opacity:.4}
@@ -849,7 +855,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
     <div class="card me-hero">
       <div class="me-day"><div class="lbl">Day</div><div class="num big2" id="meDay">1</div><div class="lbl" id="meSince"></div></div>
       <div class="me-goal">
-        <div class="row" style="justify-content:space-between;align-items:baseline"><span class="lbl">Weight goal</span><b class="num" id="mePct"></b></div>
+        <div class="me-goal-top"><div class="me-lost"><b class="num" id="meLost">0</b><span id="meLostL">lost so far</span></div><div class="me-togo"><b class="num" id="mePct"></b><span id="meToGo"></span></div></div>
         <div class="me-track"><i id="meFill"></i></div>
         <div class="me-ends num"><span id="meStartW"></span><span id="meNowW"></span><span id="meGoalW"></span></div>
       </div>
@@ -2090,6 +2096,12 @@ function renderMe() {
   let pct = null;
   if (startW && nowW && gw && startW !== gw) pct = Math.max(0, Math.min(100, (startW - nowW) / (startW - gw) * 100));
   $('#mePct').textContent = pct == null ? (gw ? 'log a weight' : 'set a goal weight') : Math.round(pct) + '%';
+  // what you've lost (or gained) and what's left, so nobody has to do the maths
+  const lostV = startW && nowW ? toUnit(startW) - toUnit(nowW) : null, togoV = nowW && gw ? toUnit(nowW) - toUnit(gw) : null;
+  const lostEl = $('#meLost'); lostEl.classList.toggle('gain', lostV != null && lostV < 0);
+  if (lostV == null) { lostEl.textContent = '--'; $('#meLostL').textContent = 'lost so far' }
+  else { tween(lostEl, Math.abs(lostV), v => `${(+v).toFixed(1)} ${u}`); $('#meLostL').textContent = lostV < 0 ? 'up since you started' : 'lost so far' }
+  $('#meToGo').textContent = togoV == null ? '' : togoV > 0 ? `${togoV.toFixed(1)} ${u} to go` : 'goal reached';
   requestAnimationFrame(() => $('#meFill').style.width = (pct || 0) + '%');
   $('#meStartW').textContent = 'Start ' + U(startW); $('#meNowW').textContent = 'Now ' + U(nowW); $('#meGoalW').textContent = 'Goal ' + U(gw);
   // days since start
