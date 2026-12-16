@@ -339,13 +339,17 @@ details.more[open] summary::before{content:"− "}
 .cm-d.today{box-shadow:inset 0 0 0 2px var(--ink)}
 .cm-d.fut{opacity:.35;pointer-events:none}
 .cm-d.out{visibility:hidden}
+.cm-d .w{position:absolute;left:4px;right:4px;bottom:7px;text-align:center;font:500 11px/1 "Inter Tight",sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden}
+.cm-d .w small{font-size:9px;opacity:.8}
+.cm-d.wt .k,.cm-d.wt .ks{transform:translateY(-55%)}
+.cm-d.start .w{bottom:14px}.cm-d.start.wt .k,.cm-d.start.wt .ks{transform:translateY(-75%)}
 .cm-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:4px 2px 18px;font-size:13px;color:var(--mute)}
 .cm-legend span{display:inline-flex;align-items:center;gap:7px}
 .cm-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .cm-legend b{color:var(--ink);font-family:"Inter Tight",sans-serif}
 .bandlbl{display:inline-flex;align-items:center;gap:8px}
 .bandlbl i{width:10px;height:10px;border-radius:3px;display:inline-block}
-@media (max-width:520px){.cm-d .k{display:none}.cm-d .ks{display:block;font-size:11px}.cm-d{padding:6px}.cm-d .dot{display:none}}
+@media (max-width:520px){.cm-d .k{display:none}.cm-d .ks{display:block;font-size:11px}.cm-d{padding:6px}.cm-d .dot{display:none}.cm-d .w{font-size:9px;bottom:4px}.cm-d .w small{display:none}.cm-d.wt .ks{transform:translateY(-25%)}.cm-d.start .w{display:none}.cm-d.start.wt .ks{transform:translateY(-30%)}}
 
 .cm-pop{position:fixed;z-index:40;width:270px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 14px 44px rgb(0 0 0/.18),0 0 0 1px var(--line);pointer-events:none;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .18s,transform .22s var(--ease)}
 .cm-pop.on{opacity:1;transform:none}
@@ -990,7 +994,9 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
       </div>
     </div>
     <div class="card">
-      <h2>Calendar colours</h2>
+      <h2>Calendar</h2>
+      <div class="setrow stack" style="margin-top:8px"><div><div>Show</div><div class="muted" id="calViewHint"></div></div><div class="seg" id="calViewSeg"><button data-v="month">This month</button><button data-v="weeks">Last 5 weeks</button></div></div>
+      <h2 style="margin-top:18px;font-size:14px">Colours</h2>
       <p class="muted" style="margin:6px 0 4px">How far over your calorie goal each colour allows, in kcal.</p>
       <div style="margin-top:4px">
         <div class="setrow"><span class="bandlbl"><i style="background:var(--lv0)"></i>On target, up to +</span><input class="inp num" type="number" inputmode="numeric" min="0" data-band="0"></div>
@@ -2165,23 +2171,38 @@ $('#profSex').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 /* ================= CALENDAR ================= */
 let cmOff = 0;
 function renderCal() {
-  const t = today(), m0 = new Date(t.getFullYear(), t.getMonth() + cmOff, 1), m1 = new Date(m0.getFullYear(), m0.getMonth() + 1, 0);
-  $('#cmTitle').firstChild.textContent = m0.toLocaleDateString(undefined, {month:'long', year:'numeric'});
+  const t = today(), weeks = S.settings.calView === 'weeks';
+  let m0, m1, days0, adjOf;
+  if (weeks) { // rolling: this week + the 4 before it (arrows page back 5 weeks); days from another month are dimmed
+    const mon = addDays(t, -((t.getDay() + 6) % 7) + cmOff * 35), first = addDays(mon, -28), last = addDays(mon, 6), ref = cmOff ? last : t;
+    days0 = Array.from({length: 35}, (_, i) => addDays(first, i)); adjOf = d => d.getMonth() !== ref.getMonth();
+    const f = d => d.toLocaleDateString(undefined, {month:'short', day:'numeric'});
+    $('#cmTitle').firstChild.textContent = cmOff ? `${f(first)} – ${f(last)}` : 'Last 5 weeks';
+    $('#cmToday').textContent = 'This week';
+  } else {
+    m0 = new Date(t.getFullYear(), t.getMonth() + cmOff, 1); m1 = new Date(m0.getFullYear(), m0.getMonth() + 1, 0);
+    $('#cmTitle').firstChild.textContent = m0.toLocaleDateString(undefined, {month:'long', year:'numeric'});
+    $('#cmToday').textContent = 'This month';
+    // full weeks: days from the previous / next month that share a week with this month are shown too (dimmed, not counted in the month totals)
+    const lead = (m0.getDay() + 6) % 7, trail = (7 - (lead + m1.getDate()) % 7) % 7;
+    days0 = []; for (let i = 1 - lead; i <= m1.getDate() + trail; i++) days0.push(new Date(m0.getFullYear(), m0.getMonth(), i));
+    adjOf = d => d.getMonth() !== m0.getMonth();
+  }
   $('#cmToday').hidden = !cmOff;
   $('#cmNext').style.visibility = cmOff < 0 ? 'visible' : 'hidden';
-  const lead = (m0.getDay() + 6) % 7, counts = [0,0,0,0]; let logged0 = 0, past = 0, defSum = 0;
+  const counts = [0,0,0,0]; let logged0 = 0, past = 0, defSum = 0;
   const cells = [];
-  // full weeks: days from the previous / next month that share a week with this month are shown too (dimmed, not counted in the month totals)
-  const trail = (7 - (lead + m1.getDate()) % 7) % 7;
-  for (let i = 1 - lead; i <= m1.getDate() + trail; i++) {
-    const d = new Date(m0.getFullYear(), m0.getMonth(), i), k = key(d), dd = S.days[k], fut = d > t, adj = i < 1 || i > m1.getDate();
+  days0.forEach((d, idx) => {
+    const k = key(d), dd = S.days[k], fut = d > t, adj = adjOf(d), cnt = weeks || !adj; // the rolling view counts every day shown
     const pre = startKey() && k < startKey();
-    if (!fut && !pre && !adj) past++;
-    let cls = 'cm-d' + (adj ? ' adj' : ''), st = `animation-delay:${Math.min((lead + i) * 12, 420)}ms`, kc = '', ks = '', tip = d.toDateString();
-    if (logged(dd) && !pre) { const n = net(dd), lv = level(n, k), df = dayDef(dd); if (!adj) { counts[lv]++; logged0++; defSum += df } cls += ' lv'; st += `;--c:var(--lv${lv})`; kc = (df >= 0 ? '−' : '+') + fmt(Math.abs(df)); ks = (df >= 0 ? '−' : '+') + kShort(df); tip += ` · ${fmt(n)} kcal · ${LV[lv]}` }
+    if (!fut && !pre && cnt) past++;
+    let cls = 'cm-d' + (adj ? ' adj' : ''), st = `animation-delay:${Math.min(idx * 12, 420)}ms`, kc = '', ks = '', tip = d.toDateString();
+    if (logged(dd) && !pre) { const n = net(dd), lv = level(n, k), df = dayDef(dd); if (cnt) { counts[lv]++; logged0++; defSum += df } cls += ' lv'; st += `;--c:var(--lv${lv})`; kc = (df >= 0 ? '−' : '+') + fmt(Math.abs(df)); ks = (df >= 0 ? '−' : '+') + kShort(df); tip += ` · ${fmt(n)} kcal · ${LV[lv]}` }
     if (k === key(t)) cls += ' today'; if (fut) cls += ' fut'; if (pre) cls += ' pre'; if (k === startKey()) cls += ' start';
-    cells.push(`<button class="${cls}" style="${st}" data-k="${k}" aria-label="${esc(tip)}"><span class="n">${d.getDate()}</span><i class="dot"></i><span class="k num">${kc}</span><span class="ks num">${ks}</span></button>`);
-  }
+    // weigh-in days show the weight, small, under the number
+    const wt = dd && dd.weight != null && !pre && isWeighDay(k) ? +toUnit(dd.weight).toFixed(1) : null; if (wt != null) { cls += ' wt'; tip += ` · ${wt} ${S.settings.unit}` }
+    cells.push(`<button class="${cls}" style="${st}" data-k="${k}" aria-label="${esc(tip)}"><span class="n">${d.getDate()}</span><i class="dot"></i><span class="k num">${kc}</span><span class="ks num">${ks}</span>${wt != null ? `<span class="w num">${wt}<small> ${S.settings.unit}</small></span>` : ''}</button>`);
+  });
   $('#cmGrid').innerHTML = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => `<div class="cm-h">${x}</div>`).join('') + cells.join('');
   const perU = S.settings.unit === 'lb' ? 3500 : 7700;
   $('#cmSub').textContent = past ? `${logged0} of ${past} days logged · ${counts[0]} on target${logged0 ? ` · ${fmt(Math.abs(defSum))} kcal ${defSum >= 0 ? 'deficit' : 'surplus'} (about ${(Math.abs(defSum) / perU).toFixed(1)} ${S.settings.unit})` : ''}` : 'Nothing to show yet';
@@ -2192,6 +2213,7 @@ function renderCal() {
 }
 $('#cmGrid').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { cur = parse(b.dataset.k); location.hash = 'diary' } };
 $('#cmPrev').onclick = () => { cmOff--; renderCal() };
+$('#cmPrev').setAttribute('aria-label', 'Earlier');
 const CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 function dayChecklist(k) {
   const d = getDay(k), st = S.settings, food = sum(d.entries, e => e.cal), ex = sum(d.exercise, e => e.cal), n = food - exCredit(d), has = logged(d);
@@ -2763,6 +2785,8 @@ function renderPrefs() {
   $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === st.theme));
   { const on = st.eatBack !== false; $$('#eatSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (on ? 'on' : 'off'))); $('#eatHint').textContent = on ? `Exercise raises what you can eat (goal ${fmt(st.goal)} + burn). Burned still shows on the Diary.` : `You can always eat ${fmt(st.goal)}, however much you burn. Burned still shows on the Diary, and your calendar deficits still count it.` }
   $$('#ringSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (st.ring || 'grow')));
+  $$('#calViewSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (st.calView || 'month')));
+  $('#calViewHint').textContent = st.calView === 'weeks' ? 'This week and the 4 before it, so a new week never looks empty.' : 'The current month, from the 1st.';
   { const wkM = weekMode(); $$('#budSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (wkM ? 'week' : 'day')));
     $('#budHint').textContent = wkM ? `Your ${fmt(st.goal)} a day becomes ${fmt(st.goal * 7)} for the week (${WEEKDAYS[weighDay()]} to ${WEEKDAYS[(weighDay() + 6) % 7]}). Calories you don't eat carry over to the next day. Going over is shared across the days left in the week. The calendar colours each day against its own target.` : `Every day has the same ${fmt(st.goal)} kcal target.` }
   renderProfile(); renderInstall();
@@ -2789,6 +2813,7 @@ $$('[data-band]').forEach(i => i.addEventListener('change', () => {
 $('#cupKind').onchange = e => { const c = CUPS.find(x => x[0] === e.target.value); S.settings.cupKind = c[0]; if (c[2]) S.settings.cup = c[2]; save(); renderPrefs(); toast('Saved') };
 $('#cupSize').onchange = e => { const v = +e.target.value; if (v > 0) { S.settings.cup = Math.round(imp() ? v * OZ : v); save(); renderPrefs(); toast('Saved') } };
 $('#ringSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.settings.ring = b.dataset.v; save(); renderPrefs() };
+$('#calViewSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.settings.calView = b.dataset.v; cmOff = 0; save(); renderPrefs() };
 $('#budSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.settings.budget = b.dataset.v; save(); renderPrefs(); toast(b.dataset.v === 'week' ? 'Weekly goal on' : 'Daily goal on') };
 $('#eatSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.settings.eatBack = b.dataset.v === 'on'; save(); renderPrefs(); toast('Saved') };
 $('#themeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.settings.theme = b.dataset.v; save(); applyTheme(); renderPrefs() };
