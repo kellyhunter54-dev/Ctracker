@@ -269,6 +269,26 @@ details.more[open] summary::before{content:"− "}
 .preview b{font:600 22px "Inter Tight",sans-serif}
 
 /* toast */
+.dlg{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgb(0 0 0/.45);opacity:0;transition:opacity .2s}
+.dlg.on{opacity:1}
+.dlg-c{width:min(440px,100%);max-height:86vh;display:flex;flex-direction:column;background:var(--card);border-radius:22px;padding:22px;box-shadow:0 24px 80px rgb(0 0 0/.35),0 0 0 1px var(--line);transform:translateY(10px) scale(.97);transition:transform .3s var(--spring)}
+.dlg.on .dlg-c{transform:none}
+.dlg-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--over) 16%,transparent);color:var(--over);margin-bottom:14px}
+.dlg-ic svg{width:22px;height:22px}
+.dlg h4{font-size:18px;font-weight:700;margin:0 0 8px}
+.dlg p{font-size:14px;line-height:1.5;color:var(--mute);margin:0 0 10px}
+.dlg p b{color:var(--ink);font-weight:600}
+.dlg-list{margin:6px 0 12px;overflow:auto;min-height:0;border-radius:14px;background:var(--card2);padding:4px 12px}
+.dlg-row{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:13px;border-bottom:1px solid var(--line)}
+.dlg-row:last-child{border-bottom:0}
+.dlg-row .d{color:var(--mute);width:84px;flex:none}.dlg-row .n i{font-style:normal;color:var(--mute);margin-left:8px}
+.dlg .btn{white-space:nowrap}
+@media(max-width:480px){.dlg{padding:14px}.dlg-c{padding:18px}.dlg-row .n i{display:none}.dlg .btn{font-size:14px;padding:0 10px}}
+.dlg-row .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg-row .k{flex:none;font-weight:600;white-space:nowrap}.dlg-row .k s{color:var(--mute);font-weight:500;margin-right:4px}
+.dlg-sum{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:0 2px 14px}.dlg-sum b{color:var(--ink)}
+.dlg-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn.red{background:var(--over);color:#fff}
 .toast{position:fixed;z-index:60;left:50%;width:max-content;max-width:calc(100vw - 32px);bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;display:flex;gap:16px;align-items:center;font-size:14px;transition:all .35s var(--spring);max-width:calc(100% - 32px)}
 .toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 .toast button{color:var(--acc);font-weight:600}
@@ -1162,7 +1182,7 @@ const mealBudget = (dayKey, meal, skipId) => {
 const recipe100 = r => { if (!(r.weight > 0)) return null; const {t} = rTotals(r), k = 100 / r.weight; return {cal: t.cal * k, p: t.p * k, c: t.c * k, f: t.f * k} };
 const fromEntry = e => e.g > 0 ? {name: e.name, cal: e.cal * 100 / e.g, p: (e.p||0) * 100 / e.g, c: (e.c||0) * 100 / e.g, f: (e.f||0) * 100 / e.g, basis: '100g', lastG: e.g, gSize: e.gs || 100}
   : (s => ({name: e.name, cal: e.cal / s, p: (e.p||0) / s, c: (e.c||0) / s, f: (e.f||0) / s, ...(e.pu ? {qty: e.ps, unit: e.pu, lastQ: e.pq} : {})}))(e.servings || 1);
-const syncBox = n => n ? `<label class="chk"><input type="checkbox" id="syncPast" checked> Also update ${n} past log entr${n === 1 ? 'y' : 'ies'}</label>` : '';
+const syncBox = n => n ? `<label class="chk"><input type="checkbox" id="syncPast" data-n="${n}"> Also update ${n} past log entr${n === 1 ? 'y' : 'ies'}</label>` : '';
 const mealFor = () => { const h = new Date().getHours() + new Date().getMinutes()/60; return h < 10.5 ? 'breakfast' : h < 15 ? 'lunch' : h < 21 ? 'dinner' : 'snack' };
 const icon = {
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -1204,6 +1224,34 @@ const confirmSheet = (title, msg, okLabel, fn) => {
   openSheet(`<h3>${esc(title)}</h3><p class="muted" style="margin:-6px 0 18px">${esc(msg)}</p><div class="grid2"><button class="btn ghost" id="cNo">Cancel</button><button class="btn" id="cYes">${esc(okLabel)}</button></div>`);
   $('#cNo').onclick = closeSheet; $('#cYes').onclick = () => { closeSheet(); fn() };
 };
+
+// a small dialog on top of whatever is open (the sheet stays as it is underneath)
+const WARN_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></svg>';
+const dlg = (html, yes, no) => { const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = `<div class="dlg-c" role="alertdialog" aria-modal="true">${html}</div>`; document.body.append(d);
+  requestAnimationFrame(() => d.classList.add('on'));
+  const end = fn => { d.classList.remove('on'); removeEventListener('keydown', key, true); setTimeout(() => d.remove(), 220); fn && fn() };
+  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); end(no) } }; addEventListener('keydown', key, true);
+  d.onclick = e => { if (e.target === d) end(no) }; d.querySelector('[data-no]').onclick = () => end(no); d.querySelector('[data-yes]').onclick = () => end(yes);
+  setTimeout(() => d.querySelector('[data-no]').focus(), 60) };
+// Step 1 of 2: ticking any "Also update past log entries" box warns first; it only stays ticked after "I understand"
+document.addEventListener('change', e => { const c = e.target; if (c.id !== 'syncPast' || !c.checked) return; c.checked = false; const n = +c.dataset.n || 0;
+  dlg(`<div class="dlg-ic">${WARN_IC}</div><h4>This rewrites your past logs</h4>
+    <p>All <b>${n} past entr${n === 1 ? 'y' : 'ies'}</b> of this food get recalculated with the new numbers, on every day they were logged.</p>
+    <p>If you're only changing how much you had this time, leave this off. Old days would show amounts you didn't eat, and your past totals, deficits and trends would shift.</p>
+    <div class="dlg-acts"><button class="btn ghost" data-no>Leave past alone</button><button class="btn" data-yes>I understand</button></div>`, () => { c.checked = true }) });
+// Step 2 of 2: on save, show exactly which past entries change (old -> new) and ask again. Cancel puts everything back.
+const pastGate = (old, past, done) => {
+  if (!past.length) return done();
+  const where = {}; Object.entries(old.days).forEach(([k, d]) => d.entries.forEach(e => where[e.id] = {k, e}));
+  const rows = past.map(e => ({e, o: where[e.id]})).filter(x => x.o).sort((a,b) => b.o.k.localeCompare(a.o.k));
+  const diff = sum(rows, x => (x.e.cal || 0) - (x.o.e.cal || 0)), fd = k => new Date(k + 'T12:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: k.slice(0,4) === String(new Date().getFullYear()) ? undefined : 'numeric'});
+  const ml = m => (MEALS.find(x => x[0] === m) || [0, ''])[1];
+  dlg(`<div class="dlg-ic">${WARN_IC}</div><h4>Update ${rows.length} past entr${rows.length === 1 ? 'y' : 'ies'}?</h4>
+    <p>These days will change. Right after saving you can still hit Undo. Once that message is gone, the old numbers are gone too.</p>
+    <div class="dlg-list">${rows.map(x => `<div class="dlg-row"><span class="d">${fd(x.o.k)}</span><span class="n">${esc(x.o.e.name)}<i>${esc(ml(x.o.e.meal))}</i></span><span class="k num">${Math.round(x.o.e.cal) !== Math.round(x.e.cal) ? `<s>${fmt(x.o.e.cal)}</s>` : ''}${fmt(x.e.cal)} kcal</span></div>`).join('')}</div>
+    <div class="dlg-sum"><span>Change across these days</span><b class="num">${diff >= 0 ? '+' : '−'}${fmt(Math.abs(diff))} kcal</b></div>
+    <div class="dlg-acts"><button class="btn ghost" data-no>Cancel</button><button class="btn red" data-yes>Update ${rows.length} entr${rows.length === 1 ? 'y' : 'ies'}</button></div>`,
+    done, () => { S = old; toast('Nothing changed. Past logs left as they were.') }) };
 
 /* ---------- phone menu (slide-out sidebar) ---------- */
 const MENU_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
@@ -1396,7 +1444,7 @@ function foodSheet(en) {
   </div>
   <form id="fForm" autocomplete="off">
     <label class="field"><span>Food</span><input class="inp" id="fName" required value="${esc(en.name || '')}" autofocus></label>
-    ${hasI ? ingBoxHtml() + (enFood ? `<label class="chk"><input type="checkbox" id="fIngFood"> Also change ${esc(enFood.name)} in My foods</label>` : '') : ''}
+    ${hasI ? ingBoxHtml() + (enFood ? `<label class="chk"><input type="checkbox" id="fIngFood"> Also change ${esc(enFood.name)} in My foods <small class="muted">(for next time, past days stay as they are)</small></label>` : '') : ''}
     <div id="fManual"${hasI ? ' hidden' : ''}>
     <div class="seg mode-seg" id="fMode"><button type="button" data-v="srv">Calories</button><button type="button" data-v="amt">Serving size</button></div>
     <div class="grid2" id="amtGrid">
@@ -1615,7 +1663,8 @@ function foodSheet(en) {
     if (editing) d.entries = d.entries.map(x => x.id === en.id ? item : x); else d.entries.push(item);
     let alsoFood = false;
     if (eUI && enFood && $('#fIngFood') && $('#fIngFood').checked) { // carry these amounts over to the saved food too
-      const t = eUI.totals(), kk = enFood.basis === '100g' ? 100 / (+enFood.gSize || 100) : 1;
+      const t = eUI.totals(), kk = enFood.basis === '100g' ? 100 / (+enFood.gSize || 100) : 1, was = foodIngs(enFood);
+      if (was) linkedEntries('food', enFood).forEach(x => { if (x.id !== item.id && !(x.ings && x.ings.length)) x.ings = was.map(i => ({...i})) }); // freeze old days' amounts
       S.foods = S.foods.map(x => x.id === enFood.id ? {...x, ingredients: eUI.list(), cal: t.cal * kk, p: t.p * kk, c: t.c * kk, f: t.f * kk} : x); item.food = enFood.id; delete item.ings; alsoFood = true }
     save(); closeSheet(); renderToday(); toast(editing ? (alsoFood ? `Updated, and ${enFood.name} in My foods` : 'Updated') : `Added ${name}`, editing ? () => { S = old; save(); route() } : null);
   };
@@ -2443,7 +2492,7 @@ function savedFoodSheet(f) {
       S.foods = S.foods.map(x => x.id === f.id ? item : x);
       const sync = $('#syncPast') && $('#syncPast').checked && past.length;
       if (sync) applyPer(past, 'food', item.id, item.name, item.basis === '100g' ? null : item, item.basis === '100g' ? item : null);
-      save(); closeSheet(); renderFoods(); toast(sync ? `Saved and updated ${past.length} past entr${past.length === 1 ? 'y' : 'ies'}` : 'Saved', () => { S = old; save(); route() }); return }
+      return pastGate(old, sync ? past : [], () => { save(); closeSheet(); renderFoods(); toast(sync ? `Saved and updated ${past.length} past entr${past.length === 1 ? 'y' : 'ies'}` : 'Saved', () => { S = old; save(); route() }) }) }
     const old = structuredClone(S), past = editing ? linkedEntries('food', f) : [];
     const q = +$('#sfQ').value;
     if (basis !== 'serving' && !(q > 0)) { toast('Enter the serving size'); $('#sfQ').focus(); return }
@@ -2455,7 +2504,7 @@ function savedFoodSheet(f) {
     if (editing) S.foods = S.foods.map(x => x.id === f.id ? item : x); else S.foods.push(item);
     const sync = $('#syncPast') && $('#syncPast').checked && past.length;
     if (sync) applyPer(past, 'food', item.id, item.name, item.basis === '100g' ? null : item, item.basis === '100g' ? item : null);
-    save(); closeSheet(); renderFoods(); toast(sync ? `Saved and updated ${past.length} past entr${past.length === 1 ? 'y' : 'ies'}` : 'Saved', () => { S = old; save(); route() }) };
+    pastGate(old, sync ? past : [], () => { save(); closeSheet(); renderFoods(); toast(sync ? `Saved and updated ${past.length} past entr${past.length === 1 ? 'y' : 'ies'}` : 'Saved', () => { S = old; save(); route() }) }) };
   if (editing) $('#sfDel').onclick = () => { const idx = S.foods.findIndex(x => x.id === f.id), [rm] = S.foods.splice(idx, 1); save(); closeSheet(); renderFoods(); toast(`Removed ${rm.name}`, () => { S.foods.splice(idx, 0, rm); save(); renderFoods() }) };
 }
 
@@ -2649,16 +2698,15 @@ function recipeSheet(r, logMeal, conv) {
       const past = conv.past || [], sync = $('#syncPast') && $('#syncPast').checked && past.length;
       if (sync) applyPer(past, 'food', fd.id, fd.name, fd.basis === '100g' ? null : fd, fd.basis === '100g' ? fd : null);
       past.forEach(e => { e.food = fd.id; delete e.recipe });
-      save(); closeSheet(); route();
-      toast(`${fd.name} saved in My foods${sync ? `, ${past.length} past entr${past.length === 1 ? 'y' : 'ies'} updated` : ''}`, () => { S = old; save(); route() });
-      return }
+      return pastGate(old, sync ? past : [], () => { save(); closeSheet(); route();
+      toast(`${fd.name} saved in My foods${sync ? `, ${past.length} past entr${past.length === 1 ? 'y' : 'ies'} updated` : ''}`, () => { S = old; save(); route() }) }) }
     const old = structuredClone(S), past = editing ? linkedEntries('recipe', r) : [];
     if (editing) S.recipes = S.recipes.map(x => x.id === r.id ? item : x); else S.recipes.push(item);
     const sync = $('#syncPast') && $('#syncPast').checked && past.length;
     if (sync) applyPer(past, 'recipe', item.id, item.name, rTotals(item).per, recipe100(item));
-    save(); closeSheet(); route();
+    pastGate(old, sync ? past : [], () => { save(); closeSheet(); route();
     const n = past.length, pe = `${n} past entr${n === 1 ? 'y' : 'ies'}`;
-    toast(sync ? `Recipe updated, plus ${pe}` : editing ? 'Recipe updated' : 'Recipe saved', editing ? () => { S = old; save(); route() } : null);
+    toast(sync ? `Recipe updated, plus ${pe}` : editing ? 'Recipe updated' : 'Recipe saved', editing ? () => { S = old; save(); route() } : null) });
   };
   // a recipe that is really one of your everyday foods: move it (with its ingredients) to My foods
   if (editing && !conv) $('#rToFood').onclick = () => {
