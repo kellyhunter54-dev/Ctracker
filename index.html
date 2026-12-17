@@ -435,7 +435,7 @@ details.more[open] summary::before{content:"− "}
 .add-new:active{transform:scale(.96)}
 #fIng:not([hidden]){display:flex;flex-direction:column}
 .ing-pkg{font-size:13px;margin:2px 0 8px}
-.mx-head{font-size:14px;font-weight:600;margin:4px 0 8px}
+.mx-head{font-size:14px;font-weight:600;margin:4px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px}.mx-head .add-ing{width:auto;margin:0}
 .mx{display:grid;grid-template-columns:minmax(0,1fr) 130px 64px 32px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);animation:itemIn .35s var(--ease) both}
 .mx .nm small{color:var(--mute);font-size:12px}
 .mx-used{position:relative;display:block}.mx-used .inp{height:42px;padding:0 34px 0 12px;text-align:right}.mx-used em{position:absolute;right:12px;top:0;height:42px;display:flex;align-items:center;font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
@@ -1388,7 +1388,7 @@ function foodSheet(en) {
   </div>
   <div id="fMix" hidden>
     <label class="field"><span>Meal name</span><input class="inp" id="mxN"></label>
-    <div class="mx-head"><span>How much did you use?</span></div>
+    <div class="mx-head"><span>How much did you use?</span><button type="button" class="add-ing" id="mxMore"><span class="cb-plus">${icon.plus}</span>Add an ingredient</button></div>
     <div id="mxList"></div>
     <label class="chk"><input type="checkbox" id="mxKeep"> Save to My foods</label>
     <div class="preview"><span>Total <small class="left-today" id="mxLeft"></small></span><b class="num" id="mxTot">0 kcal</b></div>
@@ -1551,12 +1551,15 @@ function foodSheet(en) {
   $('#mxList').addEventListener('input', e => { const r = e.target.closest('[data-mx]'); if (!r) return; used[r.dataset.mx] = parseFloat(e.target.value); mixTot() });
   $('#mxList').addEventListener('click', e => { const b = e.target.closest('[data-mxr]'); if (!b) return; iSel.delete(b.dataset.mxr); if (!iSel.size) return $('#mxBack').click(); drawMix() });
   $('#mxList').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const ins = $$('#mxList input'), i = ins.indexOf(e.target); if (i < ins.length - 1) ins[i + 1].focus(); else $('#mxAdd').click() });
+  let autoN = '';
   $('#iNext').onclick = () => { if (!iSel.size) return;
     mixRows().forEach(x => { if (used[x.id] == null && x.lastUsed) used[x.id] = x.lastUsed });
-    if (!$('#mxN').value) $('#mxN').value = mixRows().map(x => x.name).join(' + ');
+    const auto = mixRows().map(x => x.name).join(' + '); if (!$('#mxN').value || $('#mxN').value === autoN) $('#mxN').value = auto; autoN = auto;
     $('#fIng').hidden = true; $('#fSrc').hidden = true; $('#fMix').hidden = false; drawMix();
     const first = $$('#mxList input').find(i => !i.value) || $('#mxList input'); if (first) first.focus() };
   $('#mxBack').onclick = () => { $('#fMix').hidden = true; $('#fSrc').hidden = false; $('#fIng').hidden = false; drawI() };
+  // more ingredients: back to the list with everything kept (ticks, amounts, name), search cleared and ready
+  $('#mxMore').onclick = () => { $('#fIQ').value = ''; $('#mxBack').click(); $('#fIQ').focus() };
   $('#mxAdd').onclick = () => {
     const rows = mixRows(), miss = rows.find(x => !(used[x.id] > 0));
     if (miss) { toast(`Enter how much ${miss.name} you used`); const inp = $(`#mxList [data-mx="${miss.id}"] input`); if (inp) inp.focus(); return }
