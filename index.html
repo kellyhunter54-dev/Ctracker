@@ -1180,6 +1180,20 @@ const mealBudget = (dayKey, meal, skipId) => {
   return {budget, remaining, later, leave: Math.max(0, remaining - budget)};
 };
 const recipe100 = r => { if (!(r.weight > 0)) return null; const {t} = rTotals(r), k = 100 / r.weight; return {cal: t.cal * k, p: t.p * k, c: t.c * k, f: t.f * k} };
+// A saved food remembers both ways of logging it: 'srv' (calories per serving) and 'amt' (serving size: x g / ml / pcs = y kcal).
+// The main fields (basis, cal, gSize, qty...) always follow the way you used last, so everything else keeps working as before.
+const wayOf = f => { const w = {...(f.ways || {})}, r1 = v => +v || 0;
+  if (f.basis === '100g') { const sz = +f.gSize || 100, k = sz / 100; w.amt = {size: sz, unit: f.uLbl === 'ml' ? 'ml' : 'g', cal: r1(f.cal) * k, p: r1(f.p) * k, c: r1(f.c) * k, f: r1(f.f) * k, last: f.lastG} }
+  else if (f.qty > 0) w.amt = {size: +f.qty, unit: 'pc', cal: r1(f.cal), p: r1(f.p), c: r1(f.c), f: r1(f.f), last: f.lastQ};
+  else w.srv = {cal: r1(f.cal), p: r1(f.p), c: r1(f.c), f: r1(f.f)};
+  return w };
+const curWay = f => f.lastWay && wayOf(f)[f.lastWay] ? f.lastWay : (f.basis === '100g' || f.qty > 0 ? 'amt' : 'srv');
+// store one way on the food and make it the current one
+const setWay = (f, k, v) => { const prev = wayOf(f); f.ways = {...prev, [k]: v}; f.lastWay = k;
+  delete f.qty; delete f.unit; delete f.lastQ; delete f.gSize; delete f.lastG; delete f.uLbl;
+  if (k === 'srv') Object.assign(f, {basis: 'serving', cal: v.cal, p: v.p, c: v.c, f: v.f});
+  else if (v.unit === 'pc') Object.assign(f, {basis: 'serving', qty: v.size, unit: 'ct', cal: v.cal, p: v.p, c: v.c, f: v.f}, v.last ? {lastQ: v.last} : {});
+  else { const k1 = 100 / v.size; Object.assign(f, {basis: '100g', gSize: v.size, cal: v.cal * k1, p: v.p * k1, c: v.c * k1, f: v.f * k1}, v.unit === 'ml' ? {uLbl: 'ml'} : {}, v.last ? {lastG: v.last} : {}) } };
 const fromEntry = e => e.g > 0 ? {name: e.name, cal: e.cal * 100 / e.g, p: (e.p||0) * 100 / e.g, c: (e.c||0) * 100 / e.g, f: (e.f||0) * 100 / e.g, basis: '100g', lastG: e.g, gSize: e.gs || 100}
   : (s => ({name: e.name, cal: e.cal / s, p: (e.p||0) / s, c: (e.c||0) / s, f: (e.f||0) / s, ...(e.pu ? {qty: e.ps, unit: e.pu, lastQ: e.pq} : {})}))(e.servings || 1);
 const syncBox = n => n ? `<label class="chk"><input type="checkbox" id="syncPast" data-n="${n}"> Also update ${n} past log entr${n === 1 ? 'y' : 'ies'}</label>` : '';
@@ -1499,12 +1513,24 @@ function foodSheet(en) {
   let eUI = null;
   if (hasI) { if (mode !== 'srv') setMode('srv', 1); $('#fSrv').value = 1;
     eUI = ingListUI($('#fForm .fi-box'), eIngs, t => { $('#fCal').value = +t.cal.toFixed(2); $('#fP').value = +t.p.toFixed(2); $('#fC').value = +t.c.toFixed(2); $('#fF').value = +t.f.toFixed(2); upd() }) }
-  $('#fMode').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v === 'amt' ? 'g' : 'srv'; if ((v === 'srv') === (mode === 'srv')) return; if (v !== 'srv') $('#fPq').value = ''; setMode(v, v === 'srv' ? 1 : ''); $(v === 'srv' ? '#fSrv' : '#fPq').focus() };
+  $('#fMode').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v === 'amt' ? 'g' : 'srv'; if ((v === 'srv') === (mode === 'srv')) return;
+    const pf = pickedNow(), pw = pf && wayOf(pf), wk = v === 'srv' ? 'srv' : 'amt';
+    if (pw && pw[wk]) { applyWay(pw, wk); $('#fSrv').focus(); return }
+    if (v !== 'srv') $('#fPq').value = ''; setMode(v, v === 'srv' ? 1 : ''); $(v === 'srv' ? '#fSrv' : '#fPq').focus() };
   $('#fUnit').onclick = e => { e.preventDefault(); const b = e.target.closest('[data-u]'); if (b) setMode(b.dataset.u === 'g' ? 'gram' : b.dataset.u); $('#fPq').focus() };
   ['#fCal','#fSrv'].forEach(i => $(i).addEventListener('input', upd));
   $('#fPq').addEventListener('input', () => { labels(); upd() }); upd();
   const drawSugg = () => {};
+  let picked = null; // the saved food filled in, so switching Calories / Serving size can bring back its other way
+  const r2 = v => v ? +(+v).toFixed(1) : '';
+  const applyWay = (w, k) => { const v = w[k];
+    if (k === 'srv') setMode('srv', 1); else { $('#fPq').value = +(+v.size).toFixed(1); setMode(v.unit === 'ml' ? 'ml' : v.unit === 'pc' ? 'pc' : 'gram', v.last || '') }
+    $('#fCal').value = r2(v.cal) || 0; $('#fP').value = r2(v.p); $('#fC').value = r2(v.c); $('#fF').value = r2(v.f); labels(); upd() };
+  const pickedNow = () => picked && $('#fName').value.trim().toLowerCase() === picked.name.toLowerCase() && !(picked.ingredients && picked.ingredients.length) ? picked : null;
   const fill = f => {
+    const sf = S.foods.find(x => x.name.toLowerCase() === (f.name || '').toLowerCase() && !(x.ingredients && x.ingredients.length));
+    if (sf) { picked = sf; $('#fName').value = sf.name; const w = wayOf(sf), k = curWay(sf); applyWay(w, k); if (w[k].p || w[k].c || w[k].f) $('#sheet details').open = true; return }
+    picked = null;
     const k = f.basis === '100g' ? (f.gSize || 100) / 100 : 1, r1 = v => v ? +(v * k).toFixed(1) : '';
     if (f.basis === '100g') { $('#fPq').value = +(+(f.gSize || 100)).toFixed(1); setMode(f.uLbl === 'ml' ? 'ml' : 'gram', f.lastG || '') }
     else if (f.qty > 0) { $('#fPq').value = +f.qty; setMode('pc', f.lastQ || '') }
@@ -1646,7 +1672,10 @@ function foodSheet(en) {
     if (grams && gUnit === 'ml') item.gu = 'ml';
     let sf = S.foods.find(f => f.name.toLowerCase() === name.toLowerCase());
     const rc = S.recipes.find(r => r.name.toLowerCase() === name.toLowerCase());
-    if (sf) { sf.uses = (sf.uses || 0) + (editing ? 0 : 1); if (grams && sf.basis === '100g') { sf.lastG = grams; if (!sf.gSize) sf.gSize = pcQty() } if (pcs && sf.basis !== '100g') { sf.lastQ = pcs; if (!sf.qty) { sf.qty = pcQty(); sf.unit = pcUnit() } } }
+    if (sf && !(sf.ingredients && sf.ingredients.length)) { sf.uses = (sf.uses || 0) + (editing ? 0 : 1);
+      const vals = {cal: pv('#fCal'), p: pv('#fP'), c: pv('#fC'), f: pv('#fF')};
+      setWay(sf, mode === 'srv' ? 'srv' : 'amt', mode === 'srv' ? vals : {size: pcQty(), unit: mode === 'pc' ? 'pc' : gUnit, ...vals, last: grams || pcs}) }
+    else if (sf) { sf.uses = (sf.uses || 0) + (editing ? 0 : 1); if (grams && sf.basis === '100g') { sf.lastG = grams; if (!sf.gSize) sf.gSize = pcQty() } if (pcs && sf.basis !== '100g') { sf.lastQ = pcs; if (!sf.qty) { sf.qty = pcQty(); sf.unit = pcUnit() } } }
     else if ($('#fSave') && $('#fSave').checked) { sf = {id: uid(), name, cal: pv('#fCal') * to100, p: pv('#fP') * to100, c: pv('#fC') * to100, f: pv('#fF') * to100, uses: 1, basis: grams ? '100g' : 'serving'}; if (grams) { if (gUnit === 'ml') sf.uLbl = 'ml'; sf.lastG = grams; sf.gSize = pcQty() } if (pcs) Object.assign(sf, {qty: pcQty(), unit: pcUnit(), lastQ: pcs}); S.foods.push(sf) }
     if (sf) item.food = sf.id; else if (rc) item.recipe = rc.id;
     else if (editing && en.food && S.foods.some(x => x.id === en.food)) item.food = en.food; // renamed entry: still the same food
@@ -2501,6 +2530,8 @@ function savedFoodSheet(f) {
     if (basis === '100g') { item.gSize = q; if (f.lastG) item.lastG = f.lastG; if (sfU === 'ml') item.uLbl = 'ml' }
     if (basis === 'pc') Object.assign(item, {qty: q, unit: 'ct', lastQ: f.lastQ});
     if (f.ingredients && f.ingredients.length) item.ingredients = f.ingredients; // renaming or editing never drops the ingredient list
+    else { const vals = {cal: +$('#sfC').value || 0, p: +$('#sfP').value || 0, c: +$('#sfCa').value || 0, f: +$('#sfF').value || 0}, keepW = editing ? wayOf(f) : {};
+      item.ways = keepW; setWay(item, basis === 'serving' ? 'srv' : 'amt', basis === 'serving' ? vals : {size: q, unit: basis === 'pc' ? 'pc' : sfU, ...vals, last: basis === 'pc' ? f.lastQ : f.lastG}) }
     if (editing) S.foods = S.foods.map(x => x.id === f.id ? item : x); else S.foods.push(item);
     const sync = $('#syncPast') && $('#syncPast').checked && past.length;
     if (sync) applyPer(past, 'food', item.id, item.name, item.basis === '100g' ? null : item, item.basis === '100g' ? item : null);
